@@ -88,6 +88,7 @@ import {
   detectCreditCard,
   extractSsnCandidates,
   extractRoutingNumberCandidates,
+  extractEinCandidates,
   buildDetectionReview,
   detectionsForAutomaticRedaction,
   cloneDetectionForHistory,
@@ -116,6 +117,14 @@ import {
   createRedactedPdfFileName,
   exportRedactedPdf,
 } from "../lib/pdfExport.js";
+import {
+  LEGAL_STAMP_PRESETS,
+  drawRedactionStamp,
+  findIbansInText,
+  getPiiPreset,
+  isValidIban,
+} from "./pii-patterns.js";
+import { licenseManager } from "./license.js";
 
 try {
   configurePdfWorker(pdfWorkerSrc);
@@ -175,6 +184,7 @@ document.addEventListener("DOMContentLoaded", () => {
     zoomMode: "fit",
     activeTool: "blackout",
     redactionStyle: "blackout",
+    activeStamp: "",
     blurRadius: 10,
     pixelSize: 8,
     selectedRedactionId: null,
@@ -305,6 +315,8 @@ document.addEventListener("DOMContentLoaded", () => {
   consumeToolHandoff();
   renderSensitiveDataPanel();
   initializeUnifiedMobileToolbar();
+  initializeStampControl();
+  initializeLicenseUi();
 
   function imageFileFromClipboard(clipboardData) {
     if (!clipboardData) return null;
@@ -3039,6 +3051,11 @@ document.addEventListener("DOMContentLoaded", () => {
           redactionType === "pixelate"
             ? editorState.pixelSize
             : undefined,
+
+        stampText:
+          redactionType === "blackout" && editorState.activeStamp
+            ? editorState.activeStamp
+            : undefined,
       });
 
       editorState.selectedRedactionId = null;
@@ -4443,6 +4460,12 @@ document.addEventListener("DOMContentLoaded", () => {
           redaction.height
         );
 
+        drawRedactionStamp(
+          context,
+          redaction,
+          redaction.stampText
+        );
+
         return;
       }
 
@@ -5787,9 +5810,11 @@ document.addEventListener("DOMContentLoaded", () => {
           ...detectIpv4Candidates(candidates),
           ...detectIpv6FromOcrWords(words),
           ...detectGroupedSecretsFromOcrWords(words),
+          ...detectIbanCandidates(candidates),
           ...detectCreditCardCandidates(candidates),
           ...detectSsnCandidates(candidates),
           ...detectRoutingNumberCandidates(candidates),
+          ...detectEinCandidates(candidates),
           ...detectPhoneCandidates(candidates),
           ...detectPhonesFromOcrWords(words),
           ...detectPersonNameCandidates(candidates),
@@ -5863,7 +5888,9 @@ document.addEventListener("DOMContentLoaded", () => {
           item.progress = 100;
           item.status = "completed";
           if (editorState.batchAutoRedact && item.detections.length) {
-            item.redactions.push(...blackoutDetections(item.detections, item.width, item.height));
+            item.redactions.push(
+              ...blackoutDetections(item.detections, item.width, item.height, editorState.activeStamp)
+            );
             item.detections = item.detections.filter((detection) => detection?.review?.needsReview);
           }
           if (editorState.batchActiveId === item.id) {
@@ -5938,7 +5965,9 @@ document.addEventListener("DOMContentLoaded", () => {
     editorState.batchAutoRedact = true;
     editorState.batchItems.forEach((item) => {
       if (!item.detections.length || !(item.width > 0)) return;
-      item.redactions.push(...blackoutDetections(item.detections, item.width, item.height));
+      item.redactions.push(
+        ...blackoutDetections(item.detections, item.width, item.height, editorState.activeStamp)
+      );
       item.detections = item.detections.filter((detection) => detection?.review?.needsReview);
     });
     const active = editorState.batchItems.find((item) => item.id === editorState.batchActiveId);
@@ -6211,6 +6240,30 @@ document.addEventListener("DOMContentLoaded", () => {
       );
   }
 
+  /**
+   * ISO 13616 IBAN sweep via pii-patterns `findIbansInText` + `isValidIban`
+   * (Mod-97). Complements the TR-pattern grouped scan so every registered
+   * country is validated, formatted or unformatted.
+   */
+  function detectIbanCandidates(candidates) {
+    const detections = [];
+    candidates.forEach((candidate) => {
+      if (!candidate?.bbox) return;
+      const values = [...new Set([candidate.spacedText, candidate.text].filter(Boolean))];
+      values.forEach((value) => {
+        findIbansInText(value).forEach((hit) => {
+          if (!isValidIban(hit.normalized)) return;
+          const detection = createDetection(candidate, "custom_rule", "Possible IBAN", hit.value, {
+            ruleId: "iban",
+            reviewHints: { ibanChecksumValid: true },
+          });
+          if (detection) detections.push(detection);
+        });
+      });
+    });
+    return detections;
+  }
+
   function detectCreditCardCandidates(candidates) {
     return detectByValues(candidates, (value) =>
       extractCreditCardCandidates(value).map((text) => ({
@@ -6246,6 +6299,16 @@ document.addEventListener("DOMContentLoaded", () => {
           reviewHints: isReview ? { routingUnlabeled: true } : undefined,
         };
       })
+    );
+  }
+
+  function detectEinCandidates(candidates) {
+    return detectByValues(candidates, (value) =>
+      extractEinCandidates(value).map((text) => ({
+        type: "ein",
+        label: "Possible EIN",
+        text,
+      }))
     );
   }
 
@@ -8217,6 +8280,7 @@ document.addEventListener("DOMContentLoaded", () => {
       credit_card: { title: "Possible card number", icon: "credit_card" },
       ssn: { title: "Possible SSN", icon: "badge" },
       routing_number: { title: "Possible routing number", icon: "account_balance" },
+      ein: { title: "Possible EIN", icon: "badge" },
       session_id: { title: "Possible session ID", icon: "badge" },
       custom_rule: { title: "Custom rule", icon: "tune" },
     }[type] || { title: "Possible sensitive data", icon: "warning" };
@@ -8416,6 +8480,26 @@ document.addEventListener("DOMContentLoaded", () => {
     applyAllDetections(reviewEffectType(), { includeReview: true });
   }
 
+  /** PII detector type -> canonical pii-patterns preset id. */
+  const DETECTION_PII_PRESET_IDS = {
+    ssn: "ssn",
+    iban: "iban",
+    credit_card: "credit-card",
+    routing_number: "routing",
+    ein: "ein",
+  };
+
+  function stampTextForPresetId(presetId) {
+    const preset = LEGAL_STAMP_PRESETS.find((item) => item.id === presetId);
+    return preset ? preset.stampText : "";
+  }
+
+  /** Canonical legal stamp for an auto-detected PII type (empty when unmapped). */
+  function defaultStampForDetection(detection) {
+    const piiPreset = getPiiPreset(DETECTION_PII_PRESET_IDS[detection?.type]);
+    return piiPreset ? stampTextForPresetId(piiPreset.defaultStamp) : "";
+  }
+
   function redactionFromDetection(detection) {
     const session = editorState.pdfSession;
     const page = Number(detection?.page) || session?.currentPage || 0;
@@ -8440,6 +8524,7 @@ document.addEventListener("DOMContentLoaded", () => {
       width: rect.width,
       height: rect.height,
       color: "#000000",
+      stampText: editorState.activeStamp || defaultStampForDetection(detection) || undefined,
     };
   }
 
@@ -8545,6 +8630,50 @@ document.addEventListener("DOMContentLoaded", () => {
 
     renderCanvas();
     if (shouldCommit) commitSelectedRedactionStrength();
+  }
+
+  function initializeStampControl() {
+    const select = document.getElementById("redactionStampSelect");
+    if (!select) return;
+    select.innerHTML = LEGAL_STAMP_PRESETS.map((preset) => {
+      const label = preset.stampText || "None";
+      return `<option value="${preset.stampText}">${label}</option>`;
+    }).join("");
+    select.value = editorState.activeStamp;
+    select.addEventListener("change", () => {
+      editorState.activeStamp = select.value;
+      const selected = getSelectedRedaction();
+      if (selected && selected.type === "blackout") {
+        selected.stampText = select.value || undefined;
+        saveHistory();
+      }
+      renderCanvas();
+    });
+  }
+
+  function initializeLicenseUi() {
+    const pill = document.getElementById("licenseStatusPill");
+    const label = document.getElementById("licenseStatusLabel");
+    const branding = licenseManager.config?.branding || {};
+    const proPrice = branding.proPriceLabel || "$24";
+
+    const syncLicensePill = () => {
+      if (!pill) return;
+      const isPro = licenseManager.isPro();
+      pill.dataset.tier = isPro ? "pro" : "free";
+      pill.setAttribute(
+        "aria-label",
+        isPro ? "Redaktix Pro license active" : `Upgrade to Redaktix Pro · ${proPrice}`
+      );
+      if (label) label.textContent = isPro ? "PRO" : `Upgrade Pro · ${proPrice}`;
+    };
+
+    pill?.addEventListener("click", () => licenseManager.openModal());
+    licenseManager.onStatusChange(syncLicensePill);
+    syncLicensePill();
+
+    // Silent boot-time revalidation (never touches the network without a stored license).
+    licenseManager.validateLicense(true).catch(() => {});
   }
 
   function initializeHeaderButtons() {
@@ -9625,6 +9754,14 @@ document.addEventListener("DOMContentLoaded", () => {
       return;
     }
     if (!(await confirmExportWithUnresolvedSuggestions())) return;
+
+    const pageCount = Number(session.pageCount) || 0;
+    if (!licenseManager.canProcessPageCount(pageCount)) {
+      licenseManager.openModal(
+        `This PDF has ${pageCount} pages. The Free plan exports up to 3 pages per file — unlock Pro ($24 one-time) for unlimited pages & batch ZIP export.`
+      );
+      return;
+    }
 
     editorState.isExportingPdf = true;
     setPdfExportProgress({ visible: true, page: 0, pageCount: session.pageCount, progress: 0 });

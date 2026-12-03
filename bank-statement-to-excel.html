@@ -1,0 +1,208 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Redaktix — Bank Statement to Excel &amp; CSV</title>
+    <meta
+      name="description"
+      content="Convert bank statement PDFs into clean CSV, Excel, QuickBooks, Xero or Wave files right in your browser. 100% local processing — no uploads, no signup, no servers."
+    />
+    <link rel="canonical" href="https://redaktix.com/bank-statement-to-excel.html" />
+    <meta property="og:type" content="website" />
+    <meta property="og:title" content="Redaktix — Bank Statement to Excel &amp; CSV" />
+    <meta
+      property="og:description"
+      content="Turn bank statement PDFs into CSV, Excel and accounting files locally. 0 KB uploaded."
+    />
+    <meta property="og:url" content="https://redaktix.com/bank-statement-to-excel.html" />
+    <meta name="theme-color" content="#0b1220" />
+    <link
+      rel="icon"
+      href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%230d9488'/%3E%3Cpath d='M9 11h14M9 16h14M9 21h9' stroke='white' stroke-width='2.4' stroke-linecap='round'/%3E%3C/svg%3E"
+    />
+    <link rel="stylesheet" href="/src/css/statement.css" />
+  </head>
+  <body>
+    <a class="skip-link" href="#workspace">Skip to converter</a>
+
+    <header class="site-header">
+      <div class="container header-inner">
+        <a class="brand" href="/" aria-label="Redaktix home">
+          <span class="brand-mark" aria-hidden="true">
+            <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round">
+              <path d="M5 6h14M5 12h14M5 18h9" />
+            </svg>
+          </span>
+          <span class="brand-name">Redaktix</span>
+          <span class="brand-tool">Bank Statement to Excel &amp; CSV</span>
+        </a>
+
+        <div class="header-meta">
+          <span class="trust-badge">
+            <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <rect x="4" y="10.5" width="16" height="10" rx="2.5" />
+              <path d="M8 10.5V7a4 4 0 0 1 8 0v3.5" />
+            </svg>
+            100% Local Browser Processing · 0 KB Uploaded
+          </span>
+          <nav class="header-nav" aria-label="Redaktix tools">
+            <a class="header-link" href="/">PDF Redactor</a>
+          </nav>
+          <button class="license-pill" type="button" data-license-pill aria-live="polite">
+            Upgrade Pro · $24
+          </button>
+        </div>
+      </div>
+    </header>
+
+    <main>
+      <section class="hero container">
+        <p class="eyebrow">Private by architecture</p>
+        <h1>Bank statement PDFs → clean CSV, Excel &amp; QuickBooks.</h1>
+        <p class="hero-sub">
+          Redaktix reads your statements directly in this tab. Nothing is uploaded, stored or
+          sent anywhere — your numbers never leave your device.
+        </p>
+        <ul class="hero-points">
+          <li>No signup</li>
+          <li>No file upload</li>
+          <li>Works offline once loaded</li>
+        </ul>
+      </section>
+
+      <section class="container" id="workspace" aria-labelledby="workspace-title">
+        <h2 class="visually-hidden" id="workspace-title">Statement converter workspace</h2>
+
+        <div class="workspace-card">
+          <div
+            class="dropzone"
+            id="dropzone"
+            role="button"
+            tabindex="0"
+            aria-label="Drop bank statement PDFs here, or browse files"
+          >
+            <span class="dropzone-icon" aria-hidden="true">
+              <svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M12 16V4m0 0L7.5 8.5M12 4l4.5 4.5" />
+                <path d="M4 15v3a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-3" />
+              </svg>
+            </span>
+            <p class="dropzone-title">Drop your bank statement PDFs here</p>
+            <p class="dropzone-hint">
+              or <span class="dropzone-browse">browse files</span> · PDF only · multiple files
+            </p>
+            <p class="dropzone-privacy">Files stay in this browser tab. Always.</p>
+            <button type="button" id="trySampleStatementBtn" class="btn-secondary">
+              Try with Sample Statement
+            </button>
+            <input
+              class="dropzone-input"
+              id="file-input"
+              type="file"
+              multiple
+              accept="application/pdf"
+              aria-label="Choose bank statement PDF files"
+            />
+          </div>
+
+          <div class="file-summary" data-file-summary hidden>
+            <span data-file-count>0 files</span>
+            <span class="dot" aria-hidden="true">·</span>
+            <span data-file-size>0 KB</span>
+            <span class="dot" aria-hidden="true">·</span>
+            <span class="local-note">0 KB uploaded</span>
+          </div>
+
+          <ul class="file-list" data-file-list hidden></ul>
+
+          <div class="workspace-actions">
+            <p class="workspace-status" data-workspace-status role="status" aria-live="polite">
+              Select one or more PDF statements to begin.
+            </p>
+          </div>
+        </div>
+
+        <div class="format-row" aria-label="Supported export formats">
+          <span class="format-chip">CSV</span>
+          <span class="format-chip">Excel (.xlsx)</span>
+          <span class="format-chip">QuickBooks / Xero CSV</span>
+          <span class="format-chip format-chip-muted">Batch ZIP · Merge</span>
+        </div>
+      </section>
+
+      <section
+        class="container active-workspace"
+        data-active-workspace
+        aria-labelledby="active-workspace-title"
+        hidden
+      >
+        <h2 class="visually-hidden" id="active-workspace-title">Parsed statements</h2>
+
+        <nav class="tabbar" data-tabbar role="tablist" aria-label="Parsed PDF statements"></nav>
+
+        <div class="summary-panel">
+          <div class="kpi-grid" data-kpi-grid></div>
+          <div class="recon-banner" data-recon-banner role="status" aria-live="polite" hidden></div>
+        </div>
+
+        <div class="export-bar" data-export-bar aria-label="Export transactions"></div>
+
+        <div class="table-card">
+          <div class="table-card-head">
+            <h3 data-table-title>Transactions</h3>
+            <p class="table-caption" data-table-caption></p>
+          </div>
+          <div class="table-scroll">
+            <table class="tx-table">
+              <thead>
+                <tr>
+                  <th scope="col">Date</th>
+                  <th scope="col">Description</th>
+                  <th scope="col" class="num">Debit</th>
+                  <th scope="col" class="num">Credit</th>
+                  <th scope="col" class="num">Balance</th>
+                  <th scope="col">Verification</th>
+                </tr>
+              </thead>
+              <tbody data-tx-body></tbody>
+            </table>
+          </div>
+          <div data-gate-slot></div>
+        </div>
+      </section>
+
+      <section class="container how" aria-labelledby="how-title">
+        <h2 id="how-title">How it works</h2>
+        <ol class="how-grid">
+          <li class="how-card">
+            <span class="how-index">01</span>
+            <h3>Drop your PDFs</h3>
+            <p>Pick as many statements as you need. They are read locally with the PDF engine bundled into this app.</p>
+          </li>
+          <li class="how-card">
+            <span class="how-index">02</span>
+            <h3>Parse on-device</h3>
+            <p>Transactions, dates and balances are extracted in your browser — no server, no queue, no copy of your data.</p>
+          </li>
+          <li class="how-card">
+            <span class="how-index">03</span>
+            <h3>Export anywhere</h3>
+            <p>Download CSV, Excel or QuickBooks files that drop straight into your bookkeeping workflow.</p>
+          </li>
+        </ol>
+      </section>
+    </main>
+
+    <footer class="site-footer">
+      <div class="container footer-inner">
+        <p><strong>Redaktix</strong> · Local-first bank statement conversion.</p>
+        <p class="footer-note">
+          Nothing you drop here is uploaded. Ever. · <a href="/">Back to PDF Redactor</a>
+        </p>
+      </div>
+    </footer>
+
+    <script type="module" src="/src/js/statement-app.js"></script>
+  </body>
+</html>

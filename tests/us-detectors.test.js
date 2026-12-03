@@ -4,13 +4,17 @@ import {
   buildDetectionReview,
   detectionsForAutomaticRedaction,
   detectCreditCard,
+  detectEin,
   detectRoutingNumber,
   detectSsn,
   extractCreditCardCandidates,
+  extractEinCandidates,
   extractRoutingNumberCandidates,
   extractSsnCandidates,
   hasAbaRoutingPrefix,
+  hasEinPrefix,
   isValidAbaRoutingNumber,
+  isValidEin,
   isValidSsn,
   passesLuhn,
 } from "../src/js/sensitive-detectors.js";
@@ -158,5 +162,47 @@ describe("review wiring for US detectors", () => {
     const routing = buildDetectionReview({ type: "routing_number", text: INVALID_ROUTING, routingUnlabeled: true });
     assert.equal(routing.needsReview, true);
     assert.equal(routing.patternMatched, true);
+  });
+});
+
+describe("US EIN detector", () => {
+  it("accepts only formatted NN-NNNNNNN values with a valid IRS campus prefix", () => {
+    for (const value of ["12-3456789", "01-1234567", "06-0000000", "98-7654321", "99-1234567"]) {
+      assert.equal(isValidEin(value), true, value);
+    }
+  });
+
+  it("rejects reserved gaps in the IRS campus prefix list", () => {
+    for (const value of ["07-3456789", "09-3456789", "00-3456789", "17-3456789", "69-3456789", "70-3456789", "96-3456789", "97-3456789"]) {
+      assert.equal(isValidEin(value), false, value);
+    }
+  });
+
+  it("requires the hyphenated NN-NNNNNNN shape", () => {
+    assert.equal(isValidEin("123456789"), false);
+    assert.equal(isValidEin("123-456789"), false);
+    assert.equal(isValidEin("12-345678"), false);
+    assert.equal(isValidEin("12-34567890"), false);
+  });
+
+  it("exposes the campus-prefix gate independently", () => {
+    assert.equal(hasEinPrefix("123456789"), true);
+    assert.equal(hasEinPrefix("071234567"), false);
+    assert.equal(hasEinPrefix("12345"), false);
+  });
+
+  it("extracts only campus-prefixed formatted EINs and ignores random hyphenated numbers", () => {
+    assert.deepEqual(extractEinCandidates("EIN 12-3456789"), ["12-3456789"]);
+    assert.deepEqual(extractEinCandidates("Reference 07-3456789 on file"), []);
+    assert.deepEqual(extractEinCandidates("Call 555-1234567 now"), []);
+  });
+
+  it("detects EINs as auto-redactable pattern matches", () => {
+    const detections = detectEin("Employer EIN: 12-3456789");
+    assert.equal(detections.length, 1);
+    assert.equal(detections[0].type, "ein");
+    assert.equal(detections[0].text, "12-3456789");
+    assert.deepEqual(detectionsForAutomaticRedaction(detections).map((item) => item.text), ["12-3456789"]);
+    assert.equal(buildDetectionReview({ type: "ein", text: "12-3456789" }).validation, "pattern");
   });
 });

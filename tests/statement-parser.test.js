@@ -1,0 +1,298 @@
+/**
+ * statement-parser.test.js
+ * Geometry-driven coverage for the PDF statement parser.
+ *
+ * The parser imports the browser build of pdfjs-dist, which throws on import in
+ * Node.js. The legacy build is the supported Node entry point, so redirect that
+ * single specifier for the test process only — production code stays untouched.
+ */
+import assert from "node:assert/strict";
+import { registerHooks } from "node:module";
+import { describe, it } from "node:test";
+import { PDFDocument, StandardFonts } from "pdf-lib";
+
+registerHooks({
+  resolve(specifier, context, nextResolve) {
+    if (specifier === "pdfjs-dist") {
+      return nextResolve("pdfjs-dist/legacy/build/pdf.mjs", context);
+    }
+    return nextResolve(specifier, context);
+  },
+});
+
+const { parseExtractedPages, parseBankStatementPdf } = await import(
+  "../src/js/statement-parser.js"
+);
+
+function cell(text, x, y) {
+  return { text, x, y };
+}
+
+describe("parseExtractedPages — split debit/credit layout", () => {
+  it("merges wrapped descriptions and verifies the running balance", () => {
+    const page = {
+      pageNumber: 1,
+      items: [
+        // Column header row.
+        cell("Date", 50, 700),
+        cell("Description", 150, 700),
+        cell("Debit", 350, 700),
+        cell("Credit", 450, 700),
+        cell("Balance", 550, 700),
+        // Opening balance.
+        cell("Opening Balance", 50, 680),
+        cell("$1,000.00", 550, 680),
+        // Deposit.
+        cell("01/05/2026", 50, 660),
+        cell("Payroll Deposit", 150, 660),
+        cell("$500.00", 450, 660),
+        cell("$1,500.00", 550, 660),
+        // Withdrawal whose description wraps onto a second line.
+        cell("01/06/2026", 50, 640),
+        cell("ATM Withdrawal", 150, 640),
+        cell("$100.00", 350, 640),
+        cell("$1,400.00", 550, 640),
+        cell("Downtown Branch", 150, 620),
+        // Closing balance.
+        cell("Ending Balance", 50, 600),
+        cell("$1,400.00", 550, 600),
+      ],
+    };
+
+    const result = parseExtractedPages([page]);
+
+    assert.equal(result.metadata.openingBalance, 1000);
+    assert.equal(result.metadata.closingBalance, 1400);
+    assert.equal(result.metadata.hasBalanceColumn, true);
+    assert.equal(result.transactions.length, 2);
+
+    const [deposit, withdrawal] = result.transactions;
+    assert.equal(deposit.description, "Payroll Deposit");
+    assert.equal(deposit.credit, 500);
+    assert.equal(deposit.debit, 0);
+    assert.equal(deposit.netAmount, 500);
+    assert.equal(deposit.balance, 1500);
+    assert.equal(deposit.balanceStatus, "verified");
+
+    assert.equal(withdrawal.description, "ATM Withdrawal Downtown Branch");
+    assert.equal(withdrawal.debit, 100);
+    assert.equal(withdrawal.credit, 0);
+    assert.equal(withdrawal.netAmount, -100);
+    assert.equal(withdrawal.balance, 1400);
+    assert.equal(withdrawal.balanceStatus, "verified");
+
+    assert.equal(result.summary.mismatchCount, 0);
+    assert.equal(result.summary.verifiedCount, 2);
+    assert.equal(result.summary.reconciled, true);
+  });
+});
+
+describe("parseExtractedPages — single signed amount layout", () => {
+  it("classifies negatives, parenthesized debits, and CR credits", () => {
+    const page = {
+      pageNumber: 1,
+      items: [
+        cell("Date", 50, 700),
+        cell("Description", 150, 700),
+        cell("Amount", 350, 700),
+        cell("Balance", 550, 700),
+        cell("Opening Balance", 50, 680),
+        cell("1,000.00", 550, 680),
+        cell("01/10/2026", 50, 660),
+        cell("Grocery Store", 150, 660),
+        cell("-45.20", 350, 660),
+        cell("954.80", 550, 660),
+        cell("01/11/2026", 50, 640),
+        cell("Service Fee", 150, 640),
+        cell("(120.00)", 350, 640),
+        cell("834.80", 550, 640),
+        cell("01/12/2026", 50, 620),
+        cell("Salary Deposit", 150, 620),
+        cell("2500.00 CR", 350, 620),
+        cell("3334.80", 550, 620),
+      ],
+    };
+
+    const result = parseExtractedPages([page]);
+    assert.equal(result.metadata.openingBalance, 1000);
+    assert.equal(result.transactions.length, 3);
+
+    const [negative, parenthesized, credit] = result.transactions;
+
+    assert.equal(negative.debit, 45.2);
+    assert.equal(negative.credit, 0);
+    assert.equal(negative.netAmount, -45.2);
+    assert.equal(negative.balance, 954.8);
+
+    assert.equal(parenthesized.debit, 120);
+    assert.equal(parenthesized.credit, 0);
+    assert.equal(parenthesized.netAmount, -120);
+    assert.equal(parenthesized.balance, 834.8);
+
+    assert.equal(credit.debit, 0);
+    assert.equal(credit.credit, 2500);
+    assert.equal(credit.netAmount, 2500);
+    assert.equal(credit.balance, 3334.8);
+
+    assert.deepEqual(
+      result.transactions.map((tx) => tx.balanceStatus),
+      ["verified", "verified", "verified"],
+    );
+    assert.equal(result.summary.reconciled, true);
+  });
+});
+
+describe("parseExtractedPages — discrepancy detection", () => {
+  it("flags a bad printed balance and resyncs on the next row", () => {
+    const page = {
+      pageNumber: 1,
+      items: [
+        cell("Date", 50, 700),
+        cell("Description", 150, 700),
+        cell("Debit", 350, 700),
+        cell("Credit", 450, 700),
+        cell("Balance", 550, 700),
+        cell("Opening Balance", 50, 680),
+        cell("$1,000.00", 550, 680),
+        cell("02/01/2026", 50, 660),
+        cell("Deposit", 150, 660),
+        cell("$200.00", 450, 660),
+        cell("$1,200.00", 550, 660),
+        cell("02/02/2026", 50, 640),
+        cell("Store Purchase", 150, 640),
+        cell("$100.00", 350, 640),
+        // Off by -10.00: 1200 - 100 = 1100, but 1090 is printed.
+        cell("$1,090.00", 550, 640),
+        cell("02/03/2026", 50, 620),
+        cell("Refund", 150, 620),
+        cell("$50.00", 450, 620),
+        // Resyncs from the printed 1090: 1090 + 50 = 1140.
+        cell("$1,140.00", 550, 620),
+      ],
+    };
+
+    const result = parseExtractedPages([page]);
+    const [deposit, mismatch, resynced] = result.transactions;
+
+    assert.equal(deposit.balanceStatus, "verified");
+    assert.equal(deposit.discrepancy, 0);
+
+    assert.equal(mismatch.expectedBalance, 1100);
+    assert.equal(mismatch.balanceStatus, "mismatch");
+    assert.equal(mismatch.discrepancy, -10);
+
+    assert.equal(resynced.expectedBalance, 1140);
+    assert.equal(resynced.balanceStatus, "verified");
+    assert.equal(resynced.discrepancy, 0);
+
+    assert.equal(result.summary.mismatchCount, 1);
+    assert.equal(result.summary.verifiedCount, 2);
+    assert.equal(result.summary.reconciled, false);
+  });
+});
+
+describe("parseExtractedPages — multi-page continuation", () => {
+  it("inherits column anchors on a headerless page and drops footers", () => {
+    const pageOne = {
+      pageNumber: 1,
+      items: [
+        cell("Date", 50, 700),
+        cell("Description", 150, 700),
+        cell("Debit", 350, 700),
+        cell("Credit", 450, 700),
+        cell("Balance", 550, 700),
+        cell("Opening Balance", 50, 680),
+        cell("$1,000.00", 550, 680),
+        cell("03/01/2026", 50, 660),
+        cell("Client Payment", 150, 660),
+        cell("$250.00", 450, 660),
+        cell("$1,250.00", 550, 660),
+      ],
+    };
+
+    const pageTwo = {
+      pageNumber: 2,
+      items: [
+        // No header row on this page — anchors must carry over from page 1.
+        cell("03/02/2026", 50, 700),
+        cell("Utility Bill", 150, 700),
+        cell("$30.00", 350, 700),
+        cell("$1,220.00", 550, 700),
+        cell("Page 2 of 2", 250, 660),
+      ],
+    };
+
+    const result = parseExtractedPages([pageOne, pageTwo]);
+    assert.equal(result.metadata.pageCount, 2);
+    assert.equal(result.transactions.length, 2);
+
+    const [first, second] = result.transactions;
+    assert.equal(first.pageNumber, 1);
+    assert.equal(first.credit, 250);
+    assert.equal(first.balanceStatus, "verified");
+
+    assert.equal(second.pageNumber, 2);
+    assert.equal(second.description, "Utility Bill");
+    assert.equal(second.debit, 30);
+    assert.equal(second.credit, 0);
+    assert.equal(second.balance, 1220);
+    assert.equal(second.balanceStatus, "verified");
+
+    assert.ok(
+      result.transactions.every((tx) => !tx.description.includes("Page 2 of 2")),
+    );
+    assert.equal(result.summary.reconciled, true);
+  });
+});
+
+describe("parseBankStatementPdf — real in-memory PDF", () => {
+  it("extracts and reconciles transactions from generated Helvetica text", async () => {
+    const pdfDoc = await PDFDocument.create();
+    const helvetica = await pdfDoc.embedFont(StandardFonts.Helvetica);
+    const pdfPage = pdfDoc.addPage([612, 792]);
+
+    // Each visual line is composed of per-column draws so pdf.js emits one text
+    // item per cell, mirroring a real column-aligned statement.
+    const drawRow = (y, cells) => {
+      for (const [text, x] of cells) {
+        pdfPage.drawText(text, { x, y, size: 10, font: helvetica });
+      }
+    };
+
+    drawRow(700, [
+      ["Date", 50],
+      ["Description", 150],
+      ["Debit", 350],
+      ["Credit", 450],
+      ["Balance", 550],
+    ]);
+    drawRow(675, [
+      ["Opening Balance", 50],
+      ["500.00", 550],
+    ]);
+    drawRow(650, [
+      ["01/15/2026", 50],
+      ["Coffee Shop", 150],
+      ["12.50", 350],
+      ["487.50", 550],
+    ]);
+
+    const bytes = await pdfDoc.save();
+    const result = await parseBankStatementPdf(bytes);
+
+    assert.equal(result.transactions.length, 1);
+    const [tx] = result.transactions;
+    assert.equal(tx.date, "2026-01-15");
+    assert.equal(tx.description, "Coffee Shop");
+    assert.equal(tx.debit, 12.5);
+    assert.equal(tx.credit, 0);
+    assert.equal(tx.netAmount, -12.5);
+    assert.equal(tx.balance, 487.5);
+    assert.equal(tx.balanceStatus, "verified");
+
+    assert.equal(result.metadata.openingBalance, 500);
+    assert.equal(result.summary.verifiedCount, 1);
+    assert.equal(result.summary.mismatchCount, 0);
+    assert.equal(result.summary.reconciled, true);
+  });
+});

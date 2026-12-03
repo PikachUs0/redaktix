@@ -1,0 +1,579 @@
+#!/usr/bin/env node
+/**
+ * Deterministic programmatic-SEO generator for bank statement landing pages.
+ *
+ * Reads bank-statement-to-excel.html as the base template and writes one page
+ * per bank/workflow into statements/. Every generated page keeps the working
+ * converter UI (/src/css/statement.css + /src/js/statement-app.js) and adds a
+ * unique title, description, canonical, Open Graph tags, FAQ section, JSON-LD
+ * (SoftwareApplication + FAQPage) and an internal links grid.
+ *
+ * Run automatically before `vite build` (see package.json).
+ */
+
+import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
+import { dirname, resolve } from "node:path";
+import { fileURLToPath } from "node:url";
+import {
+  BANK_STATEMENT_PATH,
+  STATEMENT_SLUGS,
+  statementPublicPath,
+} from "../src/tools/statement-paths.js";
+
+const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), "..");
+const ORIGIN = "https://redaktix.com";
+const TEMPLATE_PATH = resolve(ROOT, "bank-statement-to-excel.html");
+const OUTPUT_DIR = resolve(ROOT, "statements");
+
+const PAGES = {
+  "chase-statement-to-excel": {
+    label: "Chase",
+    toolLabel: "Chase Statement to Excel & QuickBooks",
+    title: "Chase Bank Statement to Excel & QuickBooks CSV — Redaktix",
+    description:
+      "Convert Chase checking and credit card statement PDFs into CSV, Excel or QuickBooks-ready files in your browser. No uploads, no signup, 0 KB sent.",
+    h1: "Chase bank statements \u2192 Excel, CSV & QuickBooks.",
+    sub: "Drop the statement PDFs you downloaded from Chase and Redaktix parses every transaction in this tab. Nothing is uploaded, so your balances and account numbers never leave your device.",
+    faqTitle: "Chase statement conversion FAQ",
+    faq: [
+      {
+        question: "Can I convert a Chase statement PDF downloaded from chase.com?",
+        answer:
+          "Yes. Use the PDF Chase provides for checking, savings or credit card statements. Redaktix reads it locally and extracts each transaction with its date, description, amount and running balance.",
+      },
+      {
+        question: "Does the export import cleanly into QuickBooks?",
+        answer:
+          "The QuickBooks CSV export maps date, description, amount and balance columns so you can import the file as a bank feed or match it against existing entries without reformatting it in a spreadsheet.",
+      },
+      {
+        question: "How does Redaktix reconcile a Chase statement?",
+        answer:
+          "Every parsed statement is checked against its opening and closing balance, and the reconciliation banner flags a mismatch before you export, so a missing transaction cannot slip into your books unnoticed.",
+      },
+      {
+        question: "Do I need to sign in to Chase to use this tool?",
+        answer:
+          "No. Download the statement yourself and drop the PDF here. Redaktix never asks for bank credentials and never connects to Chase or any other bank.",
+      },
+    ],
+  },
+  "bank-of-america-statement-to-excel": {
+    label: "Bank of America",
+    toolLabel: "Bank of America Statement to Excel & CSV",
+    title: "Bank of America Statement to Excel & CSV — Redaktix",
+    description:
+      "Turn Bank of America eStatement PDFs into clean Excel or CSV files locally. Transactions, dates and balances are parsed in your browser with 0 KB uploaded.",
+    h1: "Bank of America statements \u2192 Excel & CSV, locally.",
+    sub: "Convert Bank of America eStatements into a spreadsheet without handing account data to a server. The PDF is parsed inside this tab and never transmitted.",
+    faqTitle: "Bank of America statement conversion FAQ",
+    faq: [
+      {
+        question: "Does this work with Bank of America eStatements?",
+        answer:
+          "Yes. Save the eStatement as a PDF from Online Banking and drop it on this page. Redaktix reads the document on your device and rebuilds the transaction table from the text it finds.",
+      },
+      {
+        question: "Can I export Bank of America credit card and checking statements the same way?",
+        answer:
+          "Yes. Both statement types use the same PDF workflow. Drop several files at once and each one appears as its own tab so you can review and export them separately or merged.",
+      },
+      {
+        question: "Which columns end up in the CSV and Excel exports?",
+        answer:
+          "Each row carries the transaction date, description, debit, credit and running balance. The Excel file keeps the same columns, and the QuickBooks-style CSV uses the amount and balance fields bookkeeping tools expect.",
+      },
+      {
+        question: "How are duplicate transactions avoided when I merge statements?",
+        answer:
+          "Redaktix keeps each statement separate until you choose to merge them, and the reconciliation check compares opening and closing balances so overlapping periods are visible before you export.",
+      },
+    ],
+  },
+  "wells-fargo-statement-to-excel": {
+    label: "Wells Fargo",
+    toolLabel: "Wells Fargo Statement to Excel",
+    title: "Wells Fargo Bank Statement to Excel — Redaktix",
+    description:
+      "Convert Wells Fargo statement PDFs to Excel workbooks and CSV in your browser. Local parsing, balance reconciliation and zero uploads.",
+    h1: "Wells Fargo statements \u2192 clean Excel workbooks.",
+    sub: "Drop a Wells Fargo PDF statement and get a structured workbook with dates, descriptions, debits, credits and balances. The file stays on your device the whole time.",
+    faqTitle: "Wells Fargo statement conversion FAQ",
+    faq: [
+      {
+        question: "Can I convert a Wells Fargo statement to .xlsx?",
+        answer:
+          "Yes. The Excel export produces a real .xlsx workbook with one row per transaction and the same debit, credit and balance columns you see on the statement.",
+      },
+      {
+        question: "Does Redaktix handle several Wells Fargo accounts at once?",
+        answer:
+          "It does. Drop multiple statement PDFs together and each account gets its own tab. You can export them one by one or merge them into a single workbook.",
+      },
+      {
+        question: "What happens if a scanned Wells Fargo statement has no text layer?",
+        answer:
+          "The parser works from the text inside the PDF. For a pure image scan, open the statement in a PDF reader that can run OCR first, or use the Redaktix redaction editor to work with the page image instead.",
+      },
+      {
+        question: "How do I know the totals match the statement?",
+        answer:
+          "Redaktix reconciles the parsed rows against the opening and closing balance printed on the statement. A green banner confirms the match; a mismatch is flagged before export.",
+      },
+    ],
+  },
+  "capital-one-statement-to-excel": {
+    label: "Capital One",
+    toolLabel: "Capital One Statement to Excel & QuickBooks",
+    title: "Capital One Statement to Excel & QuickBooks — Redaktix",
+    description:
+      "Turn Capital One credit card and bank statement PDFs into Excel or QuickBooks CSV locally. No uploads, no account credentials, 0 KB sent.",
+    h1: "Capital One statements \u2192 Excel & QuickBooks CSV.",
+    sub: "Convert Capital One credit card and banking statements into a spreadsheet without sending card data anywhere. Parsing happens in this browser tab, offline-ready.",
+    faqTitle: "Capital One statement conversion FAQ",
+    faq: [
+      {
+        question: "Does this support Capital One credit card statements?",
+        answer:
+          "Yes. Credit card statements are parsed like any other PDF: purchases, payments, credits and the running balance become rows you can review before export.",
+      },
+      {
+        question: "Will the QuickBooks CSV import purchases and payments with the right sign?",
+        answer:
+          "The QuickBooks export keeps charges in the debit column and payments or credits in the credit column, so the sign convention matches what bookkeeping software expects.",
+      },
+      {
+        question: "Can I combine several Capital One statements into one file?",
+        answer:
+          "Drop multiple PDFs at once. Each statement is parsed separately, then the merge option writes a single chronological file if you want one workbook for the whole year.",
+      },
+      {
+        question: "Is my Capital One statement uploaded anywhere?",
+        answer:
+          "No. There is no upload endpoint. The PDF bytes and parsed transactions stay in tab memory and are discarded when you close or refresh the page.",
+      },
+    ],
+  },
+  "citibank-statement-to-excel": {
+    label: "Citibank",
+    toolLabel: "Citibank Statement to Excel & CSV",
+    title: "Citibank Statement to Excel & CSV — Redaktix",
+    description:
+      "Convert Citibank checking and credit card statement PDFs to Excel or CSV in your browser. Local parsing, balance checks, zero uploads.",
+    h1: "Citibank statements \u2192 Excel & CSV.",
+    sub: "Read Citibank statement PDFs directly in this tab and export a clean spreadsheet. Account numbers, balances and transactions are never uploaded.",
+    faqTitle: "Citibank statement conversion FAQ",
+    faq: [
+      {
+        question: "Can I convert both Citibank checking and credit card statements?",
+        answer:
+          "Yes. Any statement PDF that lists transactions with dates and amounts can be parsed, whether it comes from a deposit account or a credit card.",
+      },
+      {
+        question: "What do the CSV columns look like?",
+        answer:
+          "The CSV contains date, description, debit, credit and balance columns. Blank cells are left empty rather than filled with zeros, so spreadsheet formulas behave predictably.",
+      },
+      {
+        question: "How are foreign currency lines handled?",
+        answer:
+          "Redaktix exports the amounts exactly as they appear on the statement, including any conversion line the bank printed. It does not re-run exchange rates or invent values.",
+      },
+      {
+        question: "Can I check that every Citibank transaction was captured?",
+        answer:
+          "Yes. The reconciliation banner compares the first and last balance against the parsed rows. If the statement's closing balance does not match, the page warns you before you export.",
+      },
+    ],
+  },
+  "navy-federal-statement-to-excel": {
+    label: "Navy Federal",
+    toolLabel: "Navy Federal Statement to Excel",
+    title: "Navy Federal Statement to Excel — Redaktix",
+    description:
+      "Convert Navy Federal Credit Union statement PDFs to Excel or CSV in your browser. On-device parsing with balance reconciliation and no uploads.",
+    h1: "Navy Federal statements \u2192 Excel & CSV.",
+    sub: "Turn Navy Federal Credit Union statement PDFs into a spreadsheet without exposing membership or account details to a server. Everything runs locally.",
+    faqTitle: "Navy Federal statement conversion FAQ",
+    faq: [
+      {
+        question: "Does this work with Navy Federal Credit Union statements?",
+        answer:
+          "Yes. Download the statement PDF from Navy Federal and drop it here. Redaktix extracts the transaction lines and the opening and closing balances shown on the document.",
+      },
+      {
+        question: "Can I convert statements for more than one membership?",
+        answer:
+          "Yes. Each PDF opens as its own tab, so accounts from different memberships stay separate until you deliberately merge or export them together.",
+      },
+      {
+        question: "Is the Excel file ready for budgeting apps?",
+        answer:
+          "The .xlsx export uses plain columns for date, description, debit, credit and balance, which imports cleanly into spreadsheets and most budgeting tools.",
+      },
+      {
+        question: "How does Redaktix protect my account number?",
+        answer:
+          "Nothing is uploaded and there is no server copy. The PDF and the parsed transactions remain in this tab's memory and disappear when the tab is closed.",
+      },
+    ],
+  },
+  "usaa-statement-to-excel": {
+    label: "USAA",
+    toolLabel: "USAA Statement to Excel & CSV",
+    title: "USAA Bank Statement to Excel & CSV — Redaktix",
+    description:
+      "Convert USAA bank and credit card statement PDFs into Excel or CSV locally. No sign-in, no uploads, balance reconciliation included.",
+    h1: "USAA statements \u2192 Excel & CSV, on-device.",
+    sub: "Drop your USAA statement PDF and export a clean transaction table. The document is parsed in this tab, so banking details never touch a network request.",
+    faqTitle: "USAA statement conversion FAQ",
+    faq: [
+      {
+        question: "Can I convert USAA banking and credit card statements?",
+        answer:
+          "Yes. Both formats are parsed from the PDF. Each transaction becomes a row with its date, description, debit or credit amount, and running balance.",
+      },
+      {
+        question: "Do I have to log in to USAA to use the converter?",
+        answer:
+          "No. Redaktix has no connection to USAA. Download the statement yourself and drop the PDF here; no credentials are ever requested.",
+      },
+      {
+        question: "Can I export several USAA statements into one workbook?",
+        answer:
+          "Drop them together and use the merge option to combine statements chronologically. You can also export each account separately if you prefer.",
+      },
+      {
+        question: "How do I confirm the export matches my statement?",
+        answer:
+          "The reconciliation banner checks the parsed transactions against the statement's opening and closing balance, and flags any difference before you download the file.",
+      },
+    ],
+  },
+  "pnc-bank-statement-to-excel": {
+    label: "PNC Bank",
+    toolLabel: "PNC Bank Statement to Excel & CSV",
+    title: "PNC Bank Statement to Excel & CSV — Redaktix",
+    description:
+      "Convert PNC Bank statement PDFs to Excel or CSV in your browser. Local parsing, reconciliation checks, and zero file uploads.",
+    h1: "PNC statements \u2192 Excel & CSV.",
+    sub: "Convert PNC Bank statement PDFs into a spreadsheet entirely on your device. Transactions, balances and account numbers stay in this tab.",
+    faqTitle: "PNC statement conversion FAQ",
+    faq: [
+      {
+        question: "Does this support PNC Bank statement PDFs?",
+        answer:
+          "Yes. Export or download the statement as a PDF from PNC Online Banking, then drop it here. Redaktix reads the transaction table and balance lines on your device.",
+      },
+      {
+        question: "Can I get both Excel and CSV from the same PNC statement?",
+        answer:
+          "Yes. Parse once and export as .xlsx for analysis or CSV for an accounting import. Both formats come from the same parsed transaction set.",
+      },
+      {
+        question: "What if my PNC statement covers several accounts?",
+        answer:
+          "Keep each account's statement as its own PDF. Drop them together and each appears as a separate tab so the balances are reconciled per account.",
+      },
+      {
+        question: "Is any PNC data sent to Redaktix servers?",
+        answer:
+          "No. There is no server component for conversion. The only network traffic is loading same-origin app assets, and the statement itself is never uploaded.",
+      },
+    ],
+  },
+  "td-bank-statement-to-excel": {
+    label: "TD Bank",
+    toolLabel: "TD Bank Statement to Excel & QuickBooks",
+    title: "TD Bank Statement to Excel & QuickBooks — Redaktix",
+    description:
+      "Turn TD Bank statement PDFs into Excel or QuickBooks-ready CSV locally. Parse transactions, check balances, and keep every byte on your device.",
+    h1: "TD Bank statements \u2192 Excel & QuickBooks CSV.",
+    sub: "Drop a TD Bank statement PDF and export a bookkeeping-ready file. The conversion runs in this browser tab, so account data never leaves your machine.",
+    faqTitle: "TD Bank statement conversion FAQ",
+    faq: [
+      {
+        question: "Can I convert a TD Bank statement PDF to QuickBooks CSV?",
+        answer:
+          "Yes. The QuickBooks export produces a CSV with date, description, amount and balance columns that import into QuickBooks Online or Desktop as a bank feed.",
+      },
+      {
+        question: "Does this work for TD Bank checking, savings and credit card statements?",
+        answer:
+          "Any statement PDF with dated transaction lines can be parsed, including deposit accounts and credit cards. Each PDF is handled as its own workspace tab.",
+      },
+      {
+        question: "How does the balance reconciliation work?",
+        answer:
+          "Redaktix compares the sum of parsed transactions with the opening and closing balance printed on the statement. A mismatch is shown in the reconciliation banner before export.",
+      },
+      {
+        question: "Can I use the converter offline?",
+        answer:
+          "Yes, once the page has loaded. Parsing happens in the browser, so a dropped connection does not interrupt the conversion or send anything to a server.",
+      },
+    ],
+  },
+  "barclays-statement-to-excel": {
+    label: "Barclays",
+    toolLabel: "Barclays Statement to Excel & Xero",
+    title: "Barclays Statement to Excel & Xero — Redaktix",
+    description:
+      "Convert Barclays statement PDFs to Excel or Xero-ready CSV in your browser. Local parsing, no uploads, no bank login required.",
+    h1: "Barclays statements \u2192 Excel & Xero CSV.",
+    sub: "Turn Barclays statement PDFs into a spreadsheet or a Xero import file without sending financial data to a third-party service. Parsing is local.",
+    faqTitle: "Barclays statement conversion FAQ",
+    faq: [
+      {
+        question: "Can I convert a Barclays statement PDF to a Xero CSV?",
+        answer:
+          "Yes. The Xero-style export uses date, description, amount and balance columns that map to a Xero bank statement import, ready for matching against invoices and bills.",
+      },
+      {
+        question: "Does Redaktix support UK statement formats?",
+        answer:
+          "It parses the dates and amounts printed in the PDF, including day-first UK dates and amounts with thousands separators, and keeps them consistent in the export.",
+      },
+      {
+        question: "Can I export Barclays statements to Excel instead?",
+        answer:
+          "Yes. Choose the .xlsx export to get a workbook with every transaction and a running balance column for manual review or pivot tables.",
+      },
+      {
+        question: "Is my Barclays account data uploaded?",
+        answer:
+          "No. The PDF is read in this tab and never leaves your device. There is no Redaktix upload endpoint and no bank connection.",
+      },
+    ],
+  },
+  "hsbc-statement-to-excel": {
+    label: "HSBC",
+    toolLabel: "HSBC Statement to Excel & CSV",
+    title: "HSBC Statement to Excel & CSV — Redaktix",
+    description:
+      "Convert HSBC statement PDFs to Excel or CSV locally in your browser. Multi-account parsing, balance checks and zero uploads.",
+    h1: "HSBC statements \u2192 Excel & CSV.",
+    sub: "Drop an HSBC statement PDF and get a clean transaction table. The document is parsed on your device, so balances and account numbers stay private.",
+    faqTitle: "HSBC statement conversion FAQ",
+    faq: [
+      {
+        question: "Can I convert HSBC statements from different countries?",
+        answer:
+          "The parser reads the transaction lines and balance figures in the PDF regardless of the statement's language or date format, so HSBC statements from different regions share the same workflow.",
+      },
+      {
+        question: "Which export formats are available?",
+        answer:
+          "Excel (.xlsx) for analysis and CSV for importing into bookkeeping or spreadsheet tools. Both come from the same parsed transactions.",
+      },
+      {
+        question: "How are multi-currency HSBC accounts handled?",
+        answer:
+          "Amounts are exported exactly as printed on the statement. If HSBC shows a converted total on its own line, that line is preserved rather than recalculated.",
+      },
+      {
+        question: "Can I reconcile several HSBC accounts at once?",
+        answer:
+          "Yes. Drop multiple PDFs and each account is parsed and reconciled separately. Merge them only when you want a single combined export.",
+      },
+    ],
+  },
+  "pdf-bank-statement-to-quickbooks-csv": {
+    label: "QuickBooks",
+    related: "PDF statement \u2192 QuickBooks CSV",
+    toolLabel: "PDF Statement to QuickBooks CSV",
+    title: "Convert PDF Bank Statement to QuickBooks CSV Offline — Redaktix",
+    description:
+      "Convert any bank's PDF statement into a QuickBooks-ready CSV offline in your browser. No uploads, no signup, no bank connection.",
+    h1: "PDF bank statements \u2192 QuickBooks CSV, offline.",
+    sub: "One workflow for every bank: drop the statement PDF, review the parsed transactions, and export a QuickBooks CSV without uploading a single byte.",
+    faqTitle: "PDF statement to QuickBooks FAQ",
+    faq: [
+      {
+        question: "Which banks does this QuickBooks workflow support?",
+        answer:
+          "Any bank that provides a PDF statement with dated transaction lines. The parser is not tied to one institution, so the same steps work for checking, savings and credit card statements.",
+      },
+      {
+        question: "Does the CSV work with QuickBooks Online and QuickBooks Desktop?",
+        answer:
+          "The export uses standard date, description, amount and balance columns that both QuickBooks Online and Desktop accept for a bank statement import or CSV bank feed.",
+      },
+      {
+        question: "Can it really run offline?",
+        answer:
+          "Yes, after the page has loaded. Parsing and export happen in the browser, so the conversion keeps working without a network connection and nothing is sent to a server.",
+      },
+      {
+        question: "How do I avoid duplicate entries when importing?",
+        answer:
+          "Review the reconciliation banner first, then import the CSV into a date range that does not overlap transactions you have already matched in QuickBooks.",
+      },
+    ],
+  },
+};
+
+for (const slug of Object.keys(PAGES)) {
+  if (!STATEMENT_SLUGS.includes(slug)) {
+    throw new Error(`Statement page "${slug}" is not registered in src/tools/statement-paths.js`);
+  }
+}
+for (const slug of STATEMENT_SLUGS) {
+  if (!PAGES[slug]) throw new Error(`Missing statement page data for slug "${slug}"`);
+}
+
+function escapeHtml(value) {
+  return String(value ?? "")
+    .replaceAll("&", "&amp;")
+    .replaceAll("<", "&lt;")
+    .replaceAll(">", "&gt;")
+    .replaceAll('"', "&quot;");
+}
+
+function jsonLd(data) {
+  return JSON.stringify(data).replaceAll("<", "\\u003c");
+}
+
+function replaceOnce(html, pattern, replacement, label) {
+  if (!pattern.test(html)) throw new Error(`Template marker not found: ${label}`);
+  return html.replace(pattern, replacement);
+}
+
+function renderFaqItems(page) {
+  return page.faq
+    .map(
+      (item) =>
+        `          <details class="faq-item">\n` +
+        `            <summary>${escapeHtml(item.question)}</summary>\n` +
+        `            <p>${escapeHtml(item.answer)}</p>\n` +
+        `          </details>`
+    )
+    .join("\n");
+}
+
+function renderRelatedLinks(currentSlug) {
+  return STATEMENT_SLUGS.map((slug) => {
+    const page = PAGES[slug];
+    const current = slug === currentSlug ? ' aria-current="page"' : "";
+    const label = page.related || `${page.label} statement \u2192 Excel`;
+    return `          <li><a href="${statementPublicPath(slug)}"${current}>${escapeHtml(label)}</a></li>`;
+  }).join("\n");
+}
+
+function renderJsonLd(page, slug) {
+  const url = `${ORIGIN}${statementPublicPath(slug)}`;
+  const software = {
+    "@context": "https://schema.org",
+    "@type": "SoftwareApplication",
+    name: `Redaktix \u2014 ${page.toolLabel}`,
+    applicationCategory: "FinanceApplication",
+    operatingSystem: "Any modern browser",
+    url,
+    description: page.description,
+    isAccessibleForFree: true,
+    offers: { "@type": "Offer", price: "0", priceCurrency: "USD" },
+  };
+  const faq = {
+    "@context": "https://schema.org",
+    "@type": "FAQPage",
+    mainEntity: page.faq.map((item) => ({
+      "@type": "Question",
+      name: item.question,
+      acceptedAnswer: { "@type": "Answer", text: item.answer },
+    })),
+  };
+  return (
+    `    <script type="application/ld+json">\n${jsonLd(software)}\n    </script>\n` +
+    `    <script type="application/ld+json">\n${jsonLd(faq)}\n    </script>`
+  );
+}
+
+function renderPage(template, slug) {
+  const page = PAGES[slug];
+  const canonical = `${ORIGIN}${statementPublicPath(slug)}`;
+  let html = template;
+
+  html = replaceOnce(html, /<title>[\s\S]*?<\/title>/, `<title>${escapeHtml(page.title)}</title>`, "title");
+  html = replaceOnce(
+    html,
+    /<meta\s+name="description"\s+content="[^"]*"\s*\/>/,
+    `<meta\n      name="description"\n      content="${escapeHtml(page.description)}"\n    />`,
+    "meta description"
+  );
+  html = replaceOnce(
+    html,
+    /<link rel="canonical" href="[^"]*"\s*\/>/,
+    `<link rel="canonical" href="${canonical}" />`,
+    "canonical"
+  );
+  html = replaceOnce(
+    html,
+    /<meta property="og:title" content="[^"]*"\s*\/>/,
+    `<meta property="og:title" content="${escapeHtml(page.title)}" />`,
+    "og:title"
+  );
+  html = replaceOnce(
+    html,
+    /<meta\s+property="og:description"\s+content="[^"]*"\s*\/>/,
+    `<meta\n      property="og:description"\n      content="${escapeHtml(page.description)}"\n    />`,
+    "og:description"
+  );
+  html = replaceOnce(
+    html,
+    /<meta property="og:url" content="[^"]*"\s*\/>/,
+    `<meta property="og:url" content="${canonical}" />`,
+    "og:url"
+  );
+  html = replaceOnce(
+    html,
+    /<span class="brand-tool">[\s\S]*?<\/span>/,
+    `<span class="brand-tool">${escapeHtml(page.toolLabel)}</span>`,
+    "brand-tool"
+  );
+  html = replaceOnce(html, /<h1>[\s\S]*?<\/h1>/, `<h1>${escapeHtml(page.h1)}</h1>`, "h1");
+  html = replaceOnce(
+    html,
+    /<p class="hero-sub">[\s\S]*?<\/p>/,
+    `<p class="hero-sub">\n          ${escapeHtml(page.sub)}\n        </p>`,
+    "hero-sub"
+  );
+  html = replaceOnce(
+    html,
+    /(<nav class="header-nav" aria-label="Redaktix tools">\s*<a class="header-link" href="\/">PDF Redactor<\/a>)/,
+    `$1\n            <a class="header-link" href="${BANK_STATEMENT_PATH}">All bank statements</a>`,
+    "header nav"
+  );
+
+  const sections = `      <section class="container seo-faq" aria-labelledby="faq-title">
+        <h2 id="faq-title">${escapeHtml(page.faqTitle)}</h2>
+        <div class="faq-list">
+${renderFaqItems(page)}
+        </div>
+      </section>
+
+      <section class="container seo-related" aria-labelledby="related-title">
+        <h2 id="related-title">More bank statement converters</h2>
+        <ul class="related-grid">
+${renderRelatedLinks(slug)}
+          <li><a href="${BANK_STATEMENT_PATH}">All bank statements \u2192 Excel &amp; CSV</a></li>
+          <li><a href="/">PDF Redactor</a></li>
+        </ul>
+      </section>
+`;
+  html = replaceOnce(html, /(\n\s*<\/main>)/, `\n${sections}$1`, "</main>");
+  html = replaceOnce(html, /(\n\s*<\/head>)/, `\n${renderJsonLd(page, slug)}$1`, "</head>");
+
+  return html;
+}
+
+function main() {
+  const template = readFileSync(TEMPLATE_PATH, "utf8");
+  mkdirSync(OUTPUT_DIR, { recursive: true });
+  for (const slug of STATEMENT_SLUGS) {
+    const html = renderPage(template, slug);
+    writeFileSync(resolve(OUTPUT_DIR, `${slug}.html`), html);
+  }
+  console.log(`Generated ${STATEMENT_SLUGS.length} bank statement pages in statements/`);
+}
+
+main();

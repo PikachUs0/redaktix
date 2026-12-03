@@ -30,6 +30,12 @@ describe("tool registry", () => {
       "redact-ssn-pdf",
       "anonymize-w2-tax-form",
       "blur-routing-number",
+      "redact-ssn-from-pdf",
+      "redact-iban-from-pdf",
+      "hipaa-compliant-pdf-redactor",
+      "remove-pdf-metadata-for-court",
+      "redact-ein-from-tax-documents",
+      "gdpr-pdf-redaction-tool",
     ]);
     const intros = new Set(TOOLS.map((entry) => entry.introText));
     assert.equal(intros.size, TOOLS.length);
@@ -88,6 +94,34 @@ describe("tool registry", () => {
     const withArticle = renderToolPage(getToolBySlug("redact-ssn-pdf"));
     assert.ok(withArticle.indexOf("data-tool-dropzone") < withArticle.indexOf('<article class="prose'));
     assert.doesNotMatch(renderToolPage(getToolBySlug("hide-api-key")), /<article class="prose/);
+  });
+
+  it("ships compliance pSEO tools with stamps, sample scenarios, and sample buttons", () => {
+    const compliance = {
+      "redact-ssn-from-pdf": { detectors: ["ssn"], stamp: "PII", scenario: "ssn" },
+      "redact-iban-from-pdf": { detectors: ["iban"], stamp: "CONFIDENTIAL", scenario: "iban" },
+      "hipaa-compliant-pdf-redactor": { detectors: ["ssn", "credit-card", "ein"], stamp: "HIPAA", scenario: "hipaa" },
+      "remove-pdf-metadata-for-court": { detectors: ["ssn", "iban", "credit-card", "routing", "ein"], stamp: "PRIVILEGED", scenario: "court" },
+      "redact-ein-from-tax-documents": { detectors: ["ein", "ssn", "routing"], stamp: "CONFIDENTIAL", scenario: "ein" },
+      "gdpr-pdf-redaction-tool": { detectors: ["iban", "credit-card", "ssn"], stamp: "GDPR", scenario: "iban" },
+    };
+    for (const [slug, expected] of Object.entries(compliance)) {
+      const entry = getToolBySlug(slug);
+      assert.ok(entry, `${slug} must exist`);
+      assert.equal(entry.lang, "en");
+      assert.deepEqual([...entry.activeDetectors], expected.detectors);
+      assert.equal(entry.defaultStamp, expected.stamp);
+      assert.equal(entry.sampleScenario, expected.scenario);
+      assert.match(entry.introText, /100% Local Browser Processing · 0 KB Uploaded/);
+      assert.ok(entry.seoArticle.length > 1200, `${slug} needs a substantial seoArticle`);
+      assert.ok(entry.faqList.length >= 3, `${slug} needs at least three FAQs`);
+      for (const related of entry.relatedSlugs) assert.ok(getToolBySlug(related), `${slug} -> ${related}`);
+      const page = renderToolPage(entry);
+      assert.match(page, /<button type="button" class="tool-sample-btn"/);
+      assert.match(page, new RegExp(`data-sample-scenario="${expected.scenario}"`));
+      assert.match(page, new RegExp(`data-default-stamp="${expected.stamp}"`));
+      assert.match(page, /<span class="tool-trust-badge">100% Local Browser Processing · 0 KB Uploaded<\/span>/);
+    }
   });
 
   it("keeps the OCR worker module off the initial import graph", () => {

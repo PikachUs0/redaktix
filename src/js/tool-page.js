@@ -1,5 +1,6 @@
 import "../css/tool-page.css";
 import { loadOcrModule } from "./ocr-loader.js";
+import { generateSampleFile } from "./sample-doc.js";
 import { stashPendingToolFile } from "./tool-handoff.js";
 import { initPwaInstall } from "./pwa-install.js";
 import { trackEvent } from "./analytics.js";
@@ -41,5 +42,27 @@ if (zone && input) {
     const image = items.find((item) => item.type.startsWith("image/"));
     const file = image?.getAsFile();
     if (file) acceptToolFile(file);
+  });
+}
+
+const sampleButton = zone?.querySelector(".tool-sample-btn");
+if (sampleButton) {
+  sampleButton.addEventListener("click", async () => {
+    sampleButton.disabled = true;
+    if (status) status.textContent = "Building a sample document on this device…";
+    try {
+      const sampleFile = await generateSampleFile(sampleButton.dataset.sampleScenario || "all");
+      const stamp = sampleButton.dataset.defaultStamp || "";
+      const stampSelect = document.querySelector('select[name="stamp"], #stampSelect, select[data-stamp]');
+      if (stamp && stampSelect instanceof HTMLSelectElement) {
+        stampSelect.value = stamp;
+        stampSelect.dispatchEvent(new Event("change", { bubbles: true }));
+      }
+      await acceptToolFile(sampleFile);
+    } catch {
+      if (status) status.textContent = "Could not build the sample file in this browser.";
+    } finally {
+      sampleButton.disabled = false;
+    }
   });
 }

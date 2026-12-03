@@ -1,3 +1,5 @@
+import { drawRedactionStamp } from "./pii-patterns.js";
+
 /**
  * Generic download name for exported files: `redacted-YYYYMMDD-HHMMSS.ext`.
  * The source file name is deliberately not reused so the output cannot hint at
@@ -47,6 +49,7 @@ export function createCleanOutputCanvas(source, deps = {}) {
     if (item?.type === "blackout") {
       context.fillStyle = item.color || "#000000";
       context.fillRect(item.x, item.y, item.width, item.height);
+      drawRedactionStamp(context, item, item.stampText);
       continue;
     }
     if (item?.type === "blur" && typeof deps.drawBlur === "function") {

@@ -1,0 +1,290 @@
+/**
+ * Batch Queue panel UI — scoped under .bq-panel-*.
+ *
+ * Design tokens reuse src/css/variables.css so the panel inherits Redaktix's
+ * high-contrast surface / text / border colors in both light and dark themes.
+ *
+ * Portability contract: copy batch-queue.js + batch-queue.css unchanged into
+ * another product; only the host page needs to mount the markup and wire events.
+ */
+
+/* ------------------------------------------------------------------ */
+/* Panel shell                                                        */
+/* ------------------------------------------------------------------ */
+
+.bq-panel {
+  position: fixed;
+  top: 72px;
+  left: 12px;
+  z-index: 90;
+  display: flex;
+  width: min(320px, calc(100vw - 24px));
+  max-height: calc(100vh - 104px);
+  flex-direction: column;
+  gap: var(--space-3);
+  overflow: auto;
+  border: 1px solid var(--color-border-strong);
+  border-radius: var(--radius-lg);
+  padding: var(--space-4);
+  background: var(--color-surface-elevated);
+  color: var(--color-text);
+  box-shadow: var(--shadow-lg);
+  font-family: var(--font-primary);
+}
+
+.bq-panel[hidden] {
+  display: none !important;
+}
+
+/* ------------------------------------------------------------------ */
+/* Header                                                             */
+/* ------------------------------------------------------------------ */
+
+.bq-panel-header {
+  display: flex;
+  align-items: baseline;
+  gap: var(--space-2);
+  margin-bottom: var(--space-1);
+}
+
+.bq-panel-title {
+  margin: 0;
+  font-size: var(--font-size-lg);
+  font-weight: 600;
+  letter-spacing: -0.01em;
+}
+
+.bq-panel-count {
+  font-size: var(--font-size-sm);
+  color: var(--color-text-muted);
+}
+
+/* ------------------------------------------------------------------ */
+/* Item list                                                          */
+/* ------------------------------------------------------------------ */
+
+.bq-panel-list {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  overflow: auto;
+  max-height: 240px;
+}
+
+.bq-panel-item {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-md);
+  padding: var(--space-2) var(--space-3);
+  background: var(--color-surface);
+  color: var(--color-text);
+  cursor: pointer;
+  transition: border-color var(--transition-fast), box-shadow var(--transition-fast);
+}
+
+.bq-panel-item:hover {
+  border-color: var(--color-border-strong);
+}
+
+.bq-panel-item.is-active {
+  border-color: var(--color-primary);
+  box-shadow: 0 0 0 2px var(--color-primary-soft);
+}
+
+.bq-panel-item.is-disabled {
+  opacity: 0.6;
+  cursor: default;
+}
+
+.bq-panel-thumbnail {
+  width: 48px;
+  height: 36px;
+  flex: 0 0 48px;
+  border-radius: var(--radius-sm);
+  object-fit: cover;
+  background: #020617;
+}
+
+.bq-panel-item-info {
+  flex: 1;
+  min-width: 0;
+}
+
+.bq-panel-item-name {
+  display: block;
+  overflow: hidden;
+  font-size: var(--font-size-sm);
+  font-weight: 500;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.bq-panel-item-size {
+  display: block;
+  font-size: var(--font-size-xs);
+  color: var(--color-text-muted);
+}
+
+/* ------------------------------------------------------------------ */
+/* Status pills                                                       */
+/* ------------------------------------------------------------------ */
+
+.bq-panel-status {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1);
+  padding: 0.15em 0.5em;
+  border-radius: var(--radius-full);
+  font-size: var(--font-size-xs);
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.bq-panel-status--queued {
+  background: rgba(100, 116, 139, 0.12);
+  color: var(--color-text-muted);
+  border: 1px solid rgba(100, 116, 139, 0.35);
+}
+
+.bq-panel-status--processing {
+  background: rgba(59, 130, 246, 0.12);
+  color: var(--color-primary);
+  border: 1px solid rgba(59, 130, 246, 0.35);
+}
+
+.bq-panel-status--done {
+  background: rgba(5, 150, 105, 0.12);
+  color: var(--color-success);
+  border: 1px solid rgba(5, 150, 105, 0.35);
+}
+
+.bq-panel-status--error {
+  background: rgba(220, 38, 38, 0.12);
+  color: var(--color-error);
+  border: 1px solid rgba(220, 38, 38, 0.35);
+}
+
+/* ------------------------------------------------------------------ */
+/* Actions                                                            */
+/* ------------------------------------------------------------------ */
+
+.bq-panel-actions {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  margin-top: var(--space-1);
+  padding-top: var(--space-3);
+  border-top: 1px solid var(--color-border-subtle);
+}
+
+.bq-panel-btn {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-2);
+  padding: var(--space-2) var(--space-3);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-md);
+  background: var(--color-surface-secondary);
+  color: var(--color-text);
+  font-family: inherit;
+  font-size: var(--font-size-sm);
+  font-weight: 500;
+  cursor: pointer;
+  transition: background var(--transition-fast), border-color var(--transition-fast);
+}
+
+.bq-panel-btn:hover:not(:disabled) {
+  background: var(--color-border-strong);
+}
+
+.bq-panel-btn:disabled {
+  opacity: 0.6;
+  cursor: default;
+}
+
+.bq-panel-btn-primary {
+  background: var(--color-primary);
+  color: var(--color-primary-text);
+  border-color: var(--color-primary);
+}
+
+.bq-panel-btn-primary:hover:not(:disabled) {
+  background: var(--color-primary-hover);
+}
+
+.bq-panel-btn-secondary {
+  background: transparent;
+  color: var(--color-text);
+  border-color: var(--color-border-strong);
+}
+
+.bq-panel-btn-secondary:hover:not(:disabled) {
+  background: var(--color-surface-secondary);
+}
+
+.bq-panel-pro-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.25em;
+  padding: 0.1em 0.4em;
+  border-radius: var(--radius-sm);
+  background: rgba(234, 179, 8, 0.12);
+  color: #fbbf24;
+  border: 1px solid rgba(234, 179, 8, 0.35);
+  font-size: var(--font-size-xs);
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+/* ------------------------------------------------------------------ */
+/* Individual file actions (download / remove)                        */
+/* ------------------------------------------------------------------ */
+
+.bq-panel-item-actions {
+  display: flex;
+  gap: var(--space-1);
+  flex-shrink: 0;
+}
+
+.bq-panel-btn-icon {
+  width: 28px;
+  height: 28px;
+  flex: 0 0 28px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-sm);
+  background: var(--color-surface-secondary);
+  color: var(--color-text-muted);
+  cursor: pointer;
+  transition: background var(--transition-fast), color var(--transition-fast);
+}
+
+.bq-panel-btn-icon:hover:not(:disabled) {
+  background: var(--color-border-strong);
+  color: var(--color-text);
+}
+
+.bq-panel-btn-icon:disabled {
+  opacity: 0.5;
+  cursor: default;
+}
+
+/* ------------------------------------------------------------------ */
+/* Empty / helper                                                     */
+/* ------------------------------------------------------------------ */
+
+.bq-panel-empty {
+  padding: var(--space-4);
+  text-align: center;
+  color: var(--color-text-muted);
+  font-size: var(--font-size-sm);
+}

@@ -798,7 +798,7 @@ export function buildDetectionReview({
   else if (type === "person_name" || type === "location" || checksumFailed || carrierSkipped) validation = "contextual";
   else if ([
     "email", "phone", "ipv4", "ipv6", "vkn", "api_token", "session_id", "custom_rule",
-    "env_secret", "passport", "bearer_token", "connection_url", "private_key", "ssn",
+    "env_secret", "passport", "bearer_token", "connection_url", "private_key", "ssn", "ein",
   ].includes(type)) validation = "pattern";
 
   const warnings = [];
@@ -1998,6 +1998,44 @@ export function detectRoutingNumber(value, bbox) {
     }
     return detection;
   });
+}
+
+/** --- US Employer Identification Number (EIN) --- */
+
+const EIN_FORMATTED = /\b\d{2}-\d{7}\b/g;
+
+/** Valid IRS campus prefixes (two-digit, inclusive ranges). */
+const EIN_PREFIX_RANGES = [
+  [1, 6], [10, 16], [20, 27], [30, 39], [40, 48],
+  [50, 68], [71, 77], [80, 88], [90, 95], [98, 99],
+];
+
+export function hasEinPrefix(value) {
+  const digits = String(value || "").replace(/\D/g, "");
+  if (!/^\d{9}$/.test(digits)) return false;
+  const prefix = Number(digits.slice(0, 2));
+  return EIN_PREFIX_RANGES.some(([low, high]) => prefix >= low && prefix <= high);
+}
+
+export function isValidEin(value) {
+  const match = String(value || "").trim().match(/^(\d{2})-(\d{7})$/);
+  if (!match) return false;
+  return hasEinPrefix(`${match[1]}${match[2]}`);
+}
+
+/** Formatted `NN-NNNNNNN` EINs whose two-digit prefix is a valid IRS campus code. */
+export function extractEinCandidates(value) {
+  const source = String(value || "");
+  const kept = [];
+  for (const found of source.matchAll(EIN_FORMATTED)) {
+    if (!isValidEin(found[0])) continue;
+    kept.push(found[0]);
+  }
+  return unique(kept);
+}
+
+export function detectEin(value, bbox) {
+  return extractEinCandidates(value).map((text) => asDetection(text, "ein", 0.9, bbox));
 }
 
 /** Common English stopwords — windows dominated by these are almost never seed phrases. */

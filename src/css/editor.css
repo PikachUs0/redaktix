@@ -4125,6 +4125,97 @@ body > header .bg-primary-container {
   background: #3b82f6;
 }
 
+.editor-stamp-control {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 36px;
+  padding: 0 8px 0 10px;
+  border: 1px solid rgba(148, 163, 184, 0.28);
+  border-radius: 8px;
+  background: rgba(15, 23, 42, 0.5);
+  color: #cbd5e1;
+}
+
+.editor-stamp-control .material-symbols-outlined {
+  font-size: 16px;
+  color: #94a3b8;
+}
+
+.editor-stamp-control:focus-within {
+  border-color: rgba(96, 165, 250, 0.6);
+  box-shadow: 0 0 0 3px rgba(96, 165, 250, 0.18);
+}
+
+.editor-stamp-select {
+  appearance: none;
+  -webkit-appearance: none;
+  max-width: 160px;
+  min-height: 34px;
+  padding: 0 4px;
+  border: 0;
+  background: transparent;
+  color: #e2e8f0;
+  font-family: "JetBrains Mono", ui-monospace, monospace;
+  font-size: 12px;
+  letter-spacing: 0.02em;
+  cursor: pointer;
+  outline: none;
+}
+
+.editor-stamp-select option {
+  background: #0f172a;
+  color: #e2e8f0;
+}
+
+.editor-license-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 36px;
+  padding: 0 12px;
+  border: 1px solid rgba(96, 165, 250, 0.4);
+  border-radius: 999px;
+  background: rgba(37, 99, 235, 0.14);
+  color: #bfdbfe;
+  font-family: "Geist", system-ui, sans-serif;
+  font-size: 12px;
+  font-weight: 600;
+  letter-spacing: 0.01em;
+  white-space: nowrap;
+  cursor: pointer;
+  transition:
+    background-color 150ms ease,
+    border-color 150ms ease,
+    transform 150ms ease;
+}
+
+.editor-license-pill .material-symbols-outlined {
+  font-size: 16px;
+}
+
+.editor-license-pill:hover {
+  background: rgba(37, 99, 235, 0.24);
+  border-color: rgba(96, 165, 250, 0.7);
+  transform: translateY(-1px);
+}
+
+.editor-license-pill:focus-visible {
+  outline: 2px solid rgba(96, 165, 250, 0.6);
+  outline-offset: 2px;
+}
+
+.editor-license-pill[data-tier="pro"] {
+  border-color: rgba(52, 211, 153, 0.5);
+  background: rgba(16, 185, 129, 0.16);
+  color: #a7f3d0;
+}
+
+.editor-license-pill[data-tier="pro"]:hover {
+  background: rgba(16, 185, 129, 0.26);
+  border-color: rgba(52, 211, 153, 0.8);
+}
+
 .editor-app {
   display: flex;
   flex-direction: column;
@@ -4718,6 +4809,29 @@ body > header .bg-primary-container {
     width: 40px;
     min-height: 40px;
     padding: 0;
+  }
+
+  .editor-stamp-control {
+    min-height: 40px;
+    padding: 0 6px;
+  }
+
+  .editor-stamp-control .material-symbols-outlined {
+    display: none;
+  }
+
+  .editor-stamp-select {
+    max-width: 86px;
+  }
+
+  .editor-license-pill {
+    min-height: 40px;
+    padding: 0 10px;
+    font-size: 11px;
+  }
+
+  .editor-license-pill .material-symbols-outlined {
+    display: none;
   }
 
   .mobile-desktop-notice:not([hidden]) {

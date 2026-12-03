@@ -1,4 +1,6 @@
 import { detectionsForAutomaticRedaction } from "./sensitive-detectors.js";
+import JSZip from "jszip";
+import { triggerBlobDownload } from "./batch-queue.js";
 
 export function reviewSummary(count) {
   const total = Math.max(0, Number(count) || 0);
@@ -134,10 +136,11 @@ export async function runSequentialQueue(items, worker) {
   return { results, maxActive };
 }
 
-export function blackoutDetections(detections, width, height) {
+export function blackoutDetections(detections, width, height, stampText = "") {
   const pixelWidth = Number(width);
   const pixelHeight = Number(height);
   if (!(pixelWidth > 0) || !(pixelHeight > 0)) return [];
+  const stamp = String(stampText || "");
   return detectionsForAutomaticRedaction(detections).map((detection) => {
     const rect = {
       x: Number(detection?.normX) * pixelWidth,
@@ -154,6 +157,7 @@ export function blackoutDetections(detections, width, height) {
       originalText: detection.text,
       ...rect,
       color: "#000000",
+      stampText: stamp || undefined,
     };
   }).filter(Boolean);
 }
@@ -169,6 +173,40 @@ export function uniqueZipNames(names) {
     if (dot <= 0) return `${base}-${count + 1}`;
     return `${base.slice(0, dot)}-${count + 1}${base.slice(dot)}`;
   });
+}
+
+const DEFAULT_BATCH_ZIP_FILENAME = "redaktix-redacted.zip";
+
+/**
+ * Download completed batch items as one JSZip archive.
+ *
+ * Batch ZIP export is Pro-only: free users are sent to the license modal
+ * instead of receiving a download. Returns `true` when a download starts,
+ * otherwise `false` (nothing completed, or export was gated behind Pro).
+ */
+export async function exportBatchZip(items, filename = DEFAULT_BATCH_ZIP_FILENAME) {
+  const list = Array.isArray(items) ? items : [];
+  const completed = list.filter(
+    (item) => item && item.status === "done" && item.outputBlob && item.outputName
+  );
+  if (!completed.length) return false;
+
+  // Imported lazily: license.js bundles its modal CSS, which plain Node
+  // test runs cannot load as an ES module.
+  const { licenseManager } = await import("./license.js");
+  if (!licenseManager.canUseBatchExport()) {
+    licenseManager.openModal("Batch ZIP export is a Pro feature. Unlock Pro to download multiple redacted files as one ZIP archive.");
+    return false;
+  }
+
+  const names = uniqueZipNames(completed.map((item) => item.outputName));
+  const zip = new JSZip();
+  completed.forEach((item, index) => {
+    zip.file(names[index], item.outputBlob);
+  });
+  const blob = await zip.generateAsync({ type: "blob" });
+  triggerBlobDownload(blob, filename);
+  return true;
 }
 
 const CRC32_TABLE = new Uint32Array(256);

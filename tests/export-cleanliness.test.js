@@ -188,3 +188,59 @@ describe("export cleanliness (EXIF / XMP / GPS)", () => {
     }
   });
 });
+
+describe("clean export redaction stamps", () => {
+  async function requireNapiCanvas() {
+    const napi = await tryLoadNapiCanvas();
+    if (!napi?.createCanvas) {
+      assert.fail(`Canvas unavailable in this Node environment; cannot assert stamp rendering.\n${MANUAL_VERIFY}`);
+    }
+    return napi;
+  }
+
+  function buildClean(napi, redactions) {
+    const sourceCanvas = napi.createCanvas(240, 120);
+    const sourceCtx = sourceCanvas.getContext("2d");
+    sourceCtx.fillStyle = "#ffffff";
+    sourceCtx.fillRect(0, 0, 240, 120);
+    return createCleanOutputCanvas(
+      { image: sourceCanvas, width: 240, height: 120, redactions },
+      { createElement: () => napi.createCanvas(1, 1) }
+    );
+  }
+
+  function countLightPixels(canvas, box) {
+    const data = canvas.getContext("2d").getImageData(box.x, box.y, box.width, box.height).data;
+    let count = 0;
+    for (let index = 0; index < data.length; index += 4) {
+      if (data[index] > 200 && data[index + 1] > 200 && data[index + 2] > 200) count += 1;
+    }
+    return count;
+  }
+
+  it("rasterizes a legal stamp inside a blackout box", async () => {
+    const napi = await requireNapiCanvas();
+    const box = { type: "blackout", x: 40, y: 40, width: 160, height: 40, stampText: "PII" };
+    const canvas = buildClean(napi, [box]);
+    assert.ok(canvas, "createCleanOutputCanvas must return a canvas");
+    assert.ok(countLightPixels(canvas, box) > 0, "stamp text must paint light pixels on the blackout");
+  });
+
+  it("leaves a plain solid fill when the stamp text is empty", async () => {
+    const napi = await requireNapiCanvas();
+    const box = { type: "blackout", x: 40, y: 40, width: 160, height: 40, stampText: "" };
+    const canvas = buildClean(napi, [box]);
+    assert.equal(countLightPixels(canvas, box), 0, "an empty stamp must leave a solid blackout");
+  });
+
+  it("keeps stamp text rasterized with no selectable text layer", async () => {
+    const napi = await requireNapiCanvas();
+    const box = { type: "blackout", x: 40, y: 40, width: 160, height: 40, stampText: "CONFIDENTIAL" };
+    const canvas = buildClean(napi, [box]);
+    const blob = await canvasToBlob(canvas, "image/png", undefined, { createElement: () => napi.createCanvas(1, 1) });
+    const out = await blobToUint8Array(blob);
+    const latin = Buffer.from(out).toString("latin1");
+    assert.equal(latin.includes("/Type /Font"), false, "stamp must not embed a font/text layer");
+    assert.equal(latin.includes("CONFIDENTIAL"), false, "stamp text must not remain selectable/plain");
+  });
+});

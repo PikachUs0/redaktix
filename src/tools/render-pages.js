@@ -12,9 +12,10 @@ function jsonLd(data) {
   return JSON.stringify(data).replaceAll("<", "\\u003c");
 }
 
-function pageShell({ title, description, canonicalPath, jsonLdBlocks, body, scriptSrc, styleHref }) {
+function pageShell({ title, description, canonicalPath, jsonLdBlocks, body, scriptSrc, styleHref, extraStyles }) {
   const blocks = jsonLdBlocks.map((block) => `<script type="application/ld+json">${jsonLd(block)}</script>`).join("");
   const script = scriptSrc ? `<script type="module" src="${escapeHtml(scriptSrc)}"></script>` : "";
+  const extraStyleTag = extraStyles ? `<style>${extraStyles}</style>` : "";
   return `<!DOCTYPE html>
 <html lang="en">
 <head>
@@ -24,6 +25,7 @@ function pageShell({ title, description, canonicalPath, jsonLdBlocks, body, scri
 <meta name="description" content="${escapeHtml(description)}">
 <link rel="canonical" href="${escapeHtml(canonicalPath)}">
 <link rel="stylesheet" href="${escapeHtml(styleHref)}">
+${extraStyleTag}
 ${blocks}
 </head>
 <body>
@@ -37,6 +39,12 @@ ${script}
 function originFor(env) {
   return resolveSiteOrigin(env);
 }
+
+const TOOL_DROPZONE_EXTRA_STYLES = `.tool-sample-row{display:flex;flex-wrap:wrap;align-items:center;gap:12px}
+.tool-sample-btn{min-height:44px;border:1px solid #475569;border-radius:10px;padding:0 14px;background:#1e293b;color:#e2e8f0;font:inherit;font-weight:650;cursor:pointer}
+.tool-sample-btn:hover{border-color:#64748b;background:#273449}
+.tool-sample-btn:disabled{opacity:.6;cursor:progress}
+.tool-trust-badge{display:inline-flex;align-items:center;border:1px solid #166534;border-radius:999px;padding:6px 12px;background:#052e16;color:#86efac;font-size:13px;font-weight:650}`;
 
 export function renderToolPage(entry, options = {}) {
   const styleHref = options.styleHref || "/src/css/tool-page.css";
@@ -79,6 +87,10 @@ export function renderToolPage(entry, options = {}) {
 <div class="tool-dropzone" data-tool-dropzone>
 <p>Drop a PDF or screenshot here, press Ctrl+V to paste, or browse files</p>
 <label class="tool-file-label">Browse files<input id="toolFileInput" type="file" accept="application/pdf,image/png,image/jpeg,image/webp"></label>
+<div class="tool-sample-row">
+<button type="button" class="tool-sample-btn" data-sample-scenario="${escapeHtml(entry.sampleScenario || "all")}" data-default-stamp="${escapeHtml(entry.defaultStamp || "")}">Try with Sample PDF</button>
+<span class="tool-trust-badge">100% Local Browser Processing · 0 KB Uploaded</span>
+</div>
 <p class="tool-drop-status" data-tool-status role="status"></p>
 </div>
 <pre class="tool-example">${escapeHtml(entry.exampleCodeOrImage)}</pre>
@@ -97,6 +109,7 @@ ${faqHtml}
     body,
     scriptSrc,
     styleHref,
+    extraStyles: TOOL_DROPZONE_EXTRA_STYLES,
   });
 }
 

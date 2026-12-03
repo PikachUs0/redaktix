@@ -1,3 +1,5 @@
+import { BANK_STATEMENT_PATH, STATEMENT_PATHS } from "./statement-paths.js";
+
 export const SITE_ORIGIN = "https://redaktix.com";
 
 export const TOOLS = Object.freeze([
@@ -203,6 +205,217 @@ export const TOOLS = Object.freeze([
 <p><strong>Does blurring actually protect the number?</strong> Export flattens the blurred pixels into the image, so the original digits are not recoverable from the exported file. Keep the unblurred original private and share only this copy.</p>`,
     relatedSlugs: ["anonymize-w2-tax-form", "redact-ssn-pdf"],
   }),
+  tool({
+    slug: "redact-ssn-from-pdf",
+    lang: "en",
+    title: "Redact SSN from a PDF — 100% Local, 0 KB Uploaded",
+    h1: "Redact SSN from a PDF",
+    keyword: "redact ssn from pdf",
+    presetProfile: "global",
+    activeDetectors: ["ssn"],
+    defaultStamp: "PII",
+    sampleScenario: "ssn",
+    introText: "Cover every Social Security number in a tax form, pay stub, or benefits letter without handing the file to a server. Redaktix reads the page on your device, lets you approve each SSN, then flattens a permanent PII stamp into the exported copy. It also catches card numbers, IBAN, TCKN and VKN. 100% Local Browser Processing · 0 KB Uploaded.",
+    exampleCodeOrImage: "Form W-2 Box a: 123-45-6789\nEmployee: Jane Q. Public",
+    seoArticle: `<h2>Drawing a black box is not redaction</h2>
+<p>Opening a PDF in Preview, Acrobat Reader, or a browser viewer and drawing a black rectangle feels like redaction, but the shape is only painted above the original content stream. The text underneath stays selectable and searchable: select-all and copy, a text-extraction tool, or a screen reader will still return the Social Security number you thought you had hidden. The file also keeps the document title, author name, and XMP metadata written when it was created, so the leak can survive even when the visible digits look covered.</p>
+<h2>What a real SSN redaction has to remove</h2>
+<p>A defensible redaction removes the glyphs from the output, not just their appearance, and it removes the hidden metadata that describes the document. That is why this page does not patch the PDF object tree. Each page is rendered to a canvas at full resolution, read with WebAssembly OCR on your device, and the SSN candidates are shown for confirmation. On export, the page and the stamp are flattened into fresh image pixels, so no original text layer, annotation, or XMP block is carried over.</p>
+<h2>How to redact an SSN in four steps</h2>
+<ol>
+<li><strong>Add the document.</strong> Drop the PDF, paste a screenshot, or select a scan of the form.</li>
+<li><strong>Read it locally.</strong> Local OCR highlights nine-digit candidates and labelled fields such as “SSN” or “Social Security”.</li>
+<li><strong>Approve each value.</strong> The SSN detector applies the official structure rules — area not 000, 666, or 900–999, group not 00, serial not 0000.</li>
+<li><strong>Export the flattened copy.</strong> The PII stamp is baked into the pixels; keep the original somewhere private.</li>
+</ol>
+<h2>Why local processing protects compliance</h2>
+<p>A Social Security number cannot be reissued. Uploading a W-2 or 1099 to a free online redactor creates a copy in someone else's logs, backups, and analytics — exactly the exposure a privacy program exists to prevent. Here the document never enters a request body, so there is no third-party retention to audit and no new vendor to add to your processing register. That is what “100% Local Browser Processing · 0 KB Uploaded” means in practice.</p>
+<h2>Verify it yourself</h2>
+<p>Open DevTools → Network, enable “Preserve log”, and redact the same page again. The file bytes never appear as an outbound payload; the only traffic is same-origin OCR assets. See <a href="/security/">how local processing works</a> for the walkthrough.</p>`,
+    faqList: [
+      { question: "Does a black rectangle in Acrobat actually remove the SSN?", answer: "Only the built-in Redact tool that deletes content does. A drawn rectangle leaves the text layer intact and selectable. This page avoids the ambiguity by rasterizing the full page and flattening the stamp into the exported pixels." },
+      { question: "Which file types can I redact?", answer: "PDF, PNG, JPEG, and WebP. Scans work because detection runs on rendered pixels instead of relying on the PDF text layer." },
+      { question: "Can I change the PII stamp label?", answer: "Yes. The page preselects the PII stamp, and you can swap it for a plain black bar or a different label before export." },
+      { question: "Is the redacted copy still a searchable PDF?", answer: "No. The export is built from the redacted pixels, so the original selectable text and metadata are not part of the output." },
+    ],
+    relatedSlugs: ["hipaa-compliant-pdf-redactor", "remove-pdf-metadata-for-court", "redact-ssn-pdf"],
+  }),
+  tool({
+    slug: "redact-iban-from-pdf",
+    lang: "en",
+    title: "Redact IBAN from a PDF — Local, Private, No Upload",
+    h1: "Redact IBAN from a PDF",
+    keyword: "redact iban from pdf",
+    presetProfile: "global",
+    activeDetectors: ["iban"],
+    defaultStamp: "CONFIDENTIAL",
+    sampleScenario: "iban",
+    introText: "Bank statements, invoices, and supplier forms carry IBANs that are enough to set up a direct debit. Redaktix validates each IBAN with the mod-97 checksum on your device, highlights it, and flattens a CONFIDENTIAL stamp into the export. It also catches card numbers, IBAN, TCKN and VKN. 100% Local Browser Processing · 0 KB Uploaded.",
+    exampleCodeOrImage: "Beneficiary IBAN: GB82 WEST 1234 5698 7654 32\nInvoice INV-2026-014",
+    seoArticle: `<h2>Why covering an IBAN in a viewer is not enough</h2>
+<p>An IBAN is long, grouped, and easy to mask visually — which is exactly why people trust a black rectangle drawn in a PDF viewer. But a rectangle is a new object layered over the original text: the IBAN remains in the content stream, so copy-paste, search, and text extraction still recover it. The document also retains its author, title, and XMP metadata, plus any embedded thumbnails generated before you masked the page.</p>
+<h2>What a clean IBAN redaction looks like</h2>
+<p>This tool renders each PDF page to a canvas, runs WebAssembly OCR locally, and validates candidates with the country length table and the mod-97 checksum. Grouping spaces are tolerated, so “GB82 WEST 1234 5698 7654 32” is matched the same way as an unspaced value. You confirm the match; the page is then flattened with the CONFIDENTIAL stamp baked into fresh pixels. The output has no text layer, no annotation, and no XMP block from the source file.</p>
+<h2>Step by step</h2>
+<ol>
+<li><strong>Drop the statement or invoice.</strong> A PDF, a screenshot, or a phone photo of the page all work.</li>
+<li><strong>Review the validated IBANs.</strong> A failed checksum is shown as a review item rather than silently redacted.</li>
+<li><strong>Apply the stamp.</strong> Keep the CONFIDENTIAL label or switch to a solid bar over the account line.</li>
+<li><strong>Export and share.</strong> Send the flattened file to the counterparty, your accountant, or a marketplace.</li>
+</ol>
+<h2>Why local processing matters for financial documents</h2>
+<p>A statement pairs the IBAN with balances, salaries, and merchant names. Uploading it to an online “free PDF editor” creates a server-side copy governed by someone else's retention policy. Local processing keeps that copy out of existence: nothing is uploaded, so there is no vendor log, backup, or analytics event to review later. 100% Local Browser Processing · 0 KB Uploaded is the whole point.</p>
+<h2>Confirm nothing leaves the tab</h2>
+<p>Check the Network panel in DevTools while you repeat the redaction — the PDF bytes never appear as a request body. See <a href="/security/">how local processing works</a>.</p>`,
+    faqList: [
+      { question: "Does the tool validate the IBAN or just pattern-match?", answer: "Both. Candidates must match a country's length and pass the mod-97 checksum. Values that fail validation are surfaced for review instead of being auto-redacted." },
+      { question: "Will it catch an IBAN split across two lines?", answer: "Yes. Cross-line OCR windows rejoin wrapped IBAN segments before validation, which matters for narrow statement columns." },
+      { question: "Can I redact a scanned bank statement?", answer: "Yes. Detection runs on rendered pixels, so a scan or photo works without a selectable text layer." },
+      { question: "Is the IBAN stored anywhere after export?", answer: "No. The recognized text and the redaction boxes live in tab memory and are discarded when you close or refresh the page." },
+    ],
+    relatedSlugs: ["gdpr-pdf-redaction-tool", "redact-ein-from-tax-documents", "blur-routing-number"],
+  }),
+  tool({
+    slug: "hipaa-compliant-pdf-redactor",
+    lang: "en",
+    title: "HIPAA-Compliant PDF Redactor — 100% Local, 0 Upload",
+    h1: "HIPAA-Compliant PDF Redactor",
+    keyword: "hipaa compliant pdf redactor",
+    presetProfile: "global",
+    activeDetectors: ["ssn", "credit-card", "ein"],
+    defaultStamp: "HIPAA",
+    sampleScenario: "hipaa",
+    introText: "Redact patient identifiers from EOBs, referrals, and lab results without transmitting the record to a vendor. Redaktix rasterizes the page, detects SSNs, card numbers, and EINs on your device, and flattens a HIPAA stamp into the export. It also catches card numbers, IBAN, TCKN and VKN. 100% Local Browser Processing · 0 KB Uploaded.",
+    exampleCodeOrImage: "Patient: Jane Q. Public   MRN: 0088421\nSSN: 123-45-6789   Payer EIN: 12-3456789",
+    seoArticle: `<h2>Black boxes leave PHI in the file</h2>
+<p>Covering a name or member ID with a rectangle in a standard PDF viewer does not de-identify the record. The covered characters remain in the content stream, so anyone who selects the text, runs extraction, or opens the file with an accessibility tool can recover them. PDF metadata compounds the problem: the author field may hold a clinician's name, the title may contain a patient reference, and XMP history can preserve earlier versions of the document.</p>
+<h2>Why flattening matters for ePHI</h2>
+<p>A defensible workflow has to prove that the protected health information is gone from the artifact you share, not merely hidden behind a shape. Redaktix renders every page to a canvas at full resolution, detects SSNs, payment card numbers that pass the Luhn check, and EINs locally, and flattens the approved HIPAA stamp into fresh pixels at export. No original text objects, annotations, or XMP packets survive into the output, so what a recipient can read is exactly what you approved.</p>
+<h2>Step by step</h2>
+<ol>
+<li><strong>Add the record.</strong> Drop the PDF, paste a scanned fax, or select a photo of the page.</li>
+<li><strong>Scan on this device.</strong> WebAssembly OCR returns the text; nothing is posted to a server.</li>
+<li><strong>Confirm identifiers.</strong> Review each highlighted SSN, card number, and EIN, then apply the HIPAA stamp.</li>
+<li><strong>Export the flattened copy.</strong> Attach only the redacted file to the referral, claim, or portal upload.</li>
+</ol>
+<h2>Why local processing simplifies the review</h2>
+<p>When a document is uploaded to a third-party converter, that vendor becomes a recipient of ePHI and enters your risk analysis and business-associate discussion. With local processing the record never leaves the workstation browser, so there is no transmission to authorize, no vendor retention schedule to reconcile, and no additional copy to track. This page explains the mechanics of redaction and is not legal advice; your covered entity's policies still govern which fields must be removed.</p>
+<h2>Verify the zero-upload claim</h2>
+<p>In DevTools → Network, enable “Preserve log” and repeat the export. The document never appears as a request body. See <a href="/security/">how local processing works</a>.</p>`,
+    faqList: [
+      { question: "Does Redaktix become a business associate if I use it?", answer: "The file is processed in your browser and is not transmitted to Redaktix, so there is no document handoff to a vendor. Confirm the specifics with your compliance officer for your own workflow." },
+      { question: "Does covering a patient name de-identify the record?", answer: "No. Names, dates, and identifiers must actually be removed. A drawn rectangle leaves the text selectable, which is why this tool flattens the page into pixels." },
+      { question: "Which identifiers are detected?", answer: "The HIPAA preset prioritizes SSNs, Luhn-valid card numbers, and EINs, and always keeps checksum detectors such as IBAN active so related financial identifiers are surfaced too." },
+      { question: "Can I redact a scanned fax or lab printout?", answer: "Yes. Detection runs on the rendered page, so an image-only scan works without any PDF text layer." },
+    ],
+    relatedSlugs: ["redact-ssn-from-pdf", "redact-ein-from-tax-documents", "remove-pdf-metadata-for-court"],
+  }),
+  tool({
+    slug: "remove-pdf-metadata-for-court",
+    lang: "en",
+    title: "Remove PDF Metadata for Court Filing — Local & Private",
+    h1: "Remove PDF Metadata for Court Filing",
+    keyword: "remove pdf metadata for court",
+    presetProfile: "global",
+    activeDetectors: ["ssn", "iban", "credit-card", "routing", "ein"],
+    defaultStamp: "PRIVILEGED",
+    sampleScenario: "court",
+    introText: "Exhibits leak more than the words on the page: author names, firm paths, creation timestamps, and XMP history travel inside the PDF. Redaktix rebuilds the page from pixels, strips that metadata, and flattens a PRIVILEGED stamp locally. It also catches card numbers, IBAN, TCKN and VKN. 100% Local Browser Processing · 0 KB Uploaded.",
+    exampleCodeOrImage: "EXHIBIT A — Settlement statement\nAuthor: j.smith (Partner)  Created: 2026-03-14 09:12",
+    seoArticle: `<h2>Metadata is part of the exhibit</h2>
+<p>When a PDF is filed or produced, the visible page is only half the document. The file also carries an author name, the software that created it, creation and modification timestamps, sometimes the original local file path, embedded thumbnails, and an XMP packet that can preserve editing history. Redacting a paragraph with a black rectangle in a standard viewer leaves both the covered text and all of that metadata in place — a combination that has embarrassed more than one filing.</p>
+<h2>What a clean court-ready redaction removes</h2>
+<p>Two things have to disappear: the covered characters and the descriptive metadata. Redaktix does not edit the original PDF structure. It renders each page to a canvas, reads the pixels locally with WebAssembly OCR, and lets you confirm Social Security numbers, IBANs, card numbers, routing numbers, and EINs. At export the page is flattened together with the PRIVILEGED stamp into a brand-new image, so the document information dictionary and XMP packet from the source file are not carried forward.</p>
+<h2>Step by step</h2>
+<ol>
+<li><strong>Add the exhibit.</strong> Drop the PDF, paste a screenshot, or scan the printed page.</li>
+<li><strong>Screen the identifiers.</strong> Review the highlighted financial and identity values on this device.</li>
+<li><strong>Apply the privilege stamp.</strong> Keep the PRIVILEGED label or replace it with a plain black bar.</li>
+<li><strong>Export, then check it.</strong> Open the output's file properties and confirm the author and title fields no longer identify the source.</li>
+</ol>
+<h2>Why local processing suits privileged material</h2>
+<p>Uploading an unfiled draft to a cloud converter hands a third party a copy of privileged work product and creates retention you cannot control. Local processing avoids that transmission entirely: the document stays in tab memory, the OCR engine runs on the same machine, and only the flattened export is written to disk. That is 100% Local Browser Processing · 0 KB Uploaded.</p>
+<h2>Verify it yourself</h2>
+<p>Use DevTools → Network with “Preserve log”, repeat the export, and confirm the file bytes never appear as an outbound request. See <a href="/security/">how local processing works</a>.</p>`,
+    faqList: [
+      { question: "Does a black rectangle also remove metadata?", answer: "No. A rectangle is drawn on top of the page and leaves both the text layer and the document metadata untouched. Flattening into fresh pixels is what removes them from the exported file." },
+      { question: "What metadata is stripped from the export?", answer: "Because the output is rebuilt from redacted pixels, the original author, creator, title, creation and modification timestamps, embedded thumbnails, and XMP history are not carried into it." },
+      { question: "Will the exhibit still look the same?", answer: "Yes. The page is rasterized at full resolution and the redaction boxes are applied before export, so the visible layout is preserved." },
+      { question: "Can I redact a scanned exhibit?", answer: "Yes. Detection runs on rendered pixels, so scans and photos work even though they have no text layer." },
+    ],
+    relatedSlugs: ["redact-ssn-from-pdf", "hipaa-compliant-pdf-redactor", "redact-iban-from-pdf"],
+  }),
+  tool({
+    slug: "redact-ein-from-tax-documents",
+    lang: "en",
+    title: "Redact EIN from Tax Documents — 100% Local",
+    h1: "Redact EIN from Tax Documents",
+    keyword: "redact ein from tax documents",
+    presetProfile: "global",
+    activeDetectors: ["ein", "ssn", "routing"],
+    defaultStamp: "CONFIDENTIAL",
+    sampleScenario: "ein",
+    introText: "W-9s, 1099s, and payroll exports expose an Employer Identification Number alongside SSNs and bank routing lines. Redaktix flags each value on your device and flattens a CONFIDENTIAL stamp into the copy you send. It also catches card numbers, IBAN, TCKN and VKN. 100% Local Browser Processing · 0 KB Uploaded.",
+    exampleCodeOrImage: "Employer EIN: 12-3456789\nRouting (ABA): 021000021  Account: 000123456789",
+    seoArticle: `<h2>The EIN is small, but it is not public</h2>
+<p>An Employer Identification Number looks harmless next to a Social Security number, which is why it is often left visible on a W-9 sent to a new client or a 1099 emailed to a contractor. But an EIN plus a business name and address is enough to file fraudulent returns, open accounts, or impersonate the entity. On the same page you will usually find an SSN and a direct-deposit routing and account number, so the whole document deserves the same care.</p>
+<h2>Why masking in a viewer fails</h2>
+<p>A rectangle drawn in a standard PDF viewer sits above the original text. The EIN is still selectable and extractable, and the file keeps its author, title, and XMP metadata — often including the preparer's name and the original filename. Redact it properly or not at all.</p>
+<h2>How this page handles a tax document</h2>
+<p>Each page is rendered to a canvas and read with WebAssembly OCR on your device. The EIN detector uses the labelled 12-3456789 form and the IRS structure rules, while the SSN and routing detectors surface the companion identifiers. You confirm what should be covered, then the CONFIDENTIAL stamp is flattened into fresh pixels at export. The output contains no selectable text, no annotations, and none of the source file's metadata.</p>
+<ol>
+<li><strong>Drop the W-9, 1099, or payroll PDF.</strong> A scan or phone photo works too.</li>
+<li><strong>Review the candidates.</strong> Approve the EIN, SSN, and routing values you need to hide.</li>
+<li><strong>Apply the stamp.</strong> Keep CONFIDENTIAL or use a solid black bar.</li>
+<li><strong>Send the flattened copy.</strong> Share only what the recipient actually needs.</li>
+</ol>
+<h2>Why local processing fits tax workflows</h2>
+<p>Tax documents are shared under deadlines, which pushes people toward whatever free converter is fastest. That converter receives a copy of the form and decides how long to keep it. Local processing removes that decision: the file never leaves the browser, the validation runs on your machine, and the export is the only artifact that travels. 100% Local Browser Processing · 0 KB Uploaded.</p>
+<h2>Verify it</h2>
+<p>Watch the Network panel while you repeat the export; the document never appears as a request body. See <a href="/security/">how local processing works</a>.</p>`,
+    faqList: [
+      { question: "Is an EIN as sensitive as an SSN?", answer: "It is less restricted but still enables impersonation and fraudulent filings when paired with a business name and address. Treat it as confidential on any document you forward." },
+      { question: "How does the EIN detector avoid flagging SSNs?", answer: "The two formats share a nine-digit shape, so the detector relies on labels such as “EIN” or “Employer ID” plus the IRS prefix rules, and the SSN detector handles the rest of the page." },
+      { question: "Can I redact a W-9 before sending it to a client?", answer: "Yes. Drop the W-9, approve the EIN and any SSN or bank line, and export the flattened copy. The recipient receives an image without the underlying text." },
+      { question: "Does it catch routing numbers on a 1099?", answer: "Yes. Routing numbers are validated by ABA prefix and checksum, so a direct-deposit block is surfaced along with the EIN." },
+    ],
+    relatedSlugs: ["hipaa-compliant-pdf-redactor", "redact-ssn-from-pdf", "blur-routing-number"],
+  }),
+  tool({
+    slug: "gdpr-pdf-redaction-tool",
+    lang: "en",
+    title: "GDPR PDF Redaction Tool — Local, 0 KB Uploaded",
+    h1: "GDPR PDF Redaction Tool",
+    keyword: "gdpr pdf redaction tool",
+    presetProfile: "global",
+    activeDetectors: ["iban", "credit-card", "ssn"],
+    defaultStamp: "GDPR",
+    sampleScenario: "iban",
+    introText: "Answer DSARs, share HR files, and release invoices without shipping personal data to a converter. Redaktix detects IBANs, card numbers, and SSNs in the browser and flattens a GDPR stamp into the export. It also catches card numbers, IBAN, TCKN and VKN. 100% Local Browser Processing · 0 KB Uploaded.",
+    exampleCodeOrImage: "Data subject: Jane Q. Public\nIBAN: GB82 WEST 1234 5698 7654 32",
+    seoArticle: `<h2>Redaction is a data-protection control</h2>
+<p>Under the GDPR, personal data must be adequate, relevant, and limited to what is necessary, and it must be protected against unauthorised disclosure. A “redacted” PDF that still contains the original text layer fails that test: the covered IBAN or card number remains selectable, searchable, and recoverable with a text extractor. Metadata adds another layer — author, title, and XMP history can identify the data subject or the employee who prepared the file long after the visible page was masked.</p>
+<h2>Why flattening, not patching, is the safer default</h2>
+<p>Instead of editing the PDF object tree, this tool renders each page to a canvas and reads it with WebAssembly OCR locally. IBANs are validated with the mod-97 checksum, card numbers by the Luhn check, and SSNs by their structure rules. Once you confirm the boxes, the page and the GDPR stamp are flattened into fresh pixels at export. The resulting file has no original text objects, annotations, or XMP packet, so a recipient can only read what you deliberately left visible.</p>
+<h2>Typical uses</h2>
+<ol>
+<li><strong>DSAR responses.</strong> Remove third-party data before releasing a record to the requester.</li>
+<li><strong>HR and payroll files.</strong> Share proof of employment without exposing bank details.</li>
+<li><strong>Invoices and statements.</strong> Send a payment confirmation with the IBAN and card line covered.</li>
+<li><strong>Vendor due diligence.</strong> Exchange redacted contracts and onboarding forms.</li>
+</ol>
+<h2>Why local processing simplifies accountability</h2>
+<p>Uploading personal data to an online redactor creates a new processing activity and a new recipient to document. When the file never leaves the browser, there is no transmission to record, no third-party retention period to track, and no additional copy to erase on request. That is 100% Local Browser Processing · 0 KB Uploaded. This page explains the technical mechanics and is not legal advice; your controller or DPO decides which fields must be removed.</p>
+<h2>Verify it yourself</h2>
+<p>Open DevTools → Network with “Preserve log”, repeat the export, and confirm the file never appears as a request body. See <a href="/security/">how local processing works</a>.</p>`,
+    faqList: [
+      { question: "Does using this tool create a data processing agreement?", answer: "The document is processed in your browser and is not transmitted to Redaktix, so there is no upload to a processor. Confirm the treatment of any export with your DPO." },
+      { question: "Is a black box enough under GDPR?", answer: "No. A drawn rectangle leaves the original text selectable and the metadata intact. Export here rebuilds the page from redacted pixels, removing both." },
+      { question: "Which personal identifiers are detected?", answer: "The GDPR preset prioritizes IBANs, Luhn-valid card numbers, and SSNs; checksum detectors such as IBAN remain always-on so related financial data is surfaced." },
+      { question: "Can I use it for a DSAR response?", answer: "Yes. Redact third-party names and identifiers, then export the flattened copy that you release to the data subject." },
+    ],
+    relatedSlugs: ["redact-iban-from-pdf", "redact-ssn-from-pdf", "remove-pdf-metadata-for-court"],
+  }),
 ]);
 
 function tool(config) {
@@ -224,7 +437,15 @@ export function getToolBySlug(slug) {
 }
 
 export function sitemapPaths() {
-  return ["/", "/security/", "/verify/", "/tools/", ...TOOLS.map((item) => toolPublicPath(item))];
+  return [
+    "/",
+    "/security/",
+    "/verify/",
+    "/tools/",
+    BANK_STATEMENT_PATH,
+    ...STATEMENT_PATHS,
+    ...TOOLS.map((item) => toolPublicPath(item)),
+  ];
 }
 
 export function resolveSiteOrigin(env = globalThis.process?.env || {}) {

@@ -13,6 +13,7 @@ import {
   extractEnvSecretMatches,
   extractPassportMatches,
   extractSeedPhraseMatches,
+  extractEinCandidates,
   findBearerTokenMatchesFromLines,
   findSeedPhraseMatchesFromLines,
   extractIpv6Candidates,
@@ -274,6 +275,7 @@ export function detectStructuredDataFromLines(lines, deps = {}) {
     { type: "ipv4", label: "Possible IP address", extract: ipv4Extract },
     { type: "ipv6", label: "Possible IPv6 address", extract: extractIpv6Candidates },
     { type: "credit_card", label: "Possible card number", extract: cardExtract },
+    { type: "ein", label: "Possible EIN", extract: extractEinCandidates },
     { type: "phone", label: "Possible phone number", extract: phoneExtract },
     {
       type: "session_id",

@@ -73,6 +73,32 @@ function isAllowedAdOrigin(rel, raw) {
   return AD_ORIGIN_SUFFIXES.some((suffix) => bare === suffix || bare.endsWith(`.${suffix}`));
 }
 
+/**
+ * Scoped licensing allowance.
+ *
+ * The standalone Licensing & Freemium Gatekeeper module talks to the Lemon Squeezy
+ * public License API (client-side, no secret key) and links to its own checkout.
+ * Those origins may appear in exactly one file: `src/js/license.js`. The module is
+ * not wired into any app entry, so it adds no runtime request to the redaction app;
+ * every other app surface keeps zero external origins.
+ */
+const LICENSE_ORIGIN_FILES = new Set(["src/js/license.js"]);
+
+const LICENSE_ORIGIN_SUFFIXES = ["lemonsqueezy.com"];
+
+function isAllowedLicenseOrigin(rel, raw) {
+  if (!LICENSE_ORIGIN_FILES.has(rel)) return false;
+  const cleaned = raw.replace(/[.,;)]+$/g, "");
+  let host;
+  try {
+    host = new URL(cleaned).hostname.toLowerCase();
+  } catch {
+    return false;
+  }
+  const bare = host.startsWith("*.") ? host.slice(2) : host;
+  return LICENSE_ORIGIN_SUFFIXES.some((suffix) => bare === suffix || bare.endsWith(`.${suffix}`));
+}
+
 /** Third-party trackers — forbidden on BOTH app and marketing. */
 const FORBIDDEN_THIRD_PARTY = [
   "googletagmanager.com",
@@ -159,7 +185,9 @@ describe("no external origins — app vs marketing boundary", () => {
       }
       for (const match of text.matchAll(URL_RE)) {
         const url = match[0];
-        if (!isAllowedUrl(url) && !isAllowedAdOrigin(rel, url)) hits.push(`${rel}: ${url}`);
+        if (!isAllowedUrl(url) && !isAllowedAdOrigin(rel, url) && !isAllowedLicenseOrigin(rel, url)) {
+          hits.push(`${rel}: ${url}`);
+        }
       }
     }
     assert.deepEqual(hits, [], `App surface violations:\n${hits.join("\n")}`);

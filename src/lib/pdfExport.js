@@ -9,6 +9,7 @@
 
 import { PDFDocument } from "pdf-lib";
 import { createCleanOutputCanvas, createRedactedFileName } from "../js/export-clean.js";
+import { drawRedactionStamp } from "../js/pii-patterns.js";
 
 /**
  * Solid fill color for a redaction. Non-blackout styles hard-cover as black.
@@ -169,6 +170,7 @@ async function rasterizeWithSolidCovers(sourceCanvas, width, height, redactions,
     if (![x, y, w, h].every(Number.isFinite) || !(w > 0) || !(h > 0)) continue;
     context.fillStyle = redactionFillColor(redaction);
     context.fillRect(x, y, w, h);
+    drawRedactionStamp(context, { x, y, width: w, height: h }, redaction.stampText);
   }
   return canvas;
 }

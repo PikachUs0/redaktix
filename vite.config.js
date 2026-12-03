@@ -1,5 +1,5 @@
 import { defineConfig } from "vite";
-import { readFileSync } from "node:fs";
+import { existsSync, readFileSync, readdirSync } from "node:fs";
 import { resolve } from "node:path";
 import { renderedPages, renderSitemap } from "./src/tools/render-pages.js";
 import { writeServiceWorker } from "./scripts/write-sw.js";
@@ -34,6 +34,19 @@ function toolPagesDevPlugin() {
       });
     },
   };
+}
+
+// Bank statement pSEO pages are produced by scripts/generate-statement-pages.js
+// before `vite build` runs, so they are picked up from disk on every build.
+function statementPageInputs() {
+  const dir = resolve(import.meta.dirname, "statements");
+  if (!existsSync(dir)) return {};
+  return Object.fromEntries(
+    readdirSync(dir)
+      .filter((file) => file.endsWith(".html"))
+      .sort()
+      .map((file) => [`statement-${file.replace(/\.html$/, "")}`, resolve(dir, file)])
+  );
 }
 
 function serviceWorkerPrecachePlugin() {
@@ -74,6 +87,11 @@ export default defineConfig({
           "editor.html"
         ),
 
+        bankStatement: resolve(
+          import.meta.dirname,
+          "bank-statement-to-excel.html"
+        ),
+
         verify: resolve(
           import.meta.dirname,
           "src/verify/index.html"
@@ -83,6 +101,8 @@ export default defineConfig({
           import.meta.dirname,
           "src/js/tool-page.js"
         ),
+
+        ...statementPageInputs(),
       },
     },
   },

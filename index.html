@@ -66,8 +66,10 @@
           href="/editor.html#use-cases" data-i18n="nav.useCases">Use Cases</a>
         <a class="text-[#94A3B8] hover:text-[#F8FAFC] transition-colors" data-path="security"
           href="/editor.html#security" data-i18n="nav.security">Security</a>
-        <a class="text-[#94A3B8] hover:text-[#F8FAFC] transition-colors" data-path="verify"
-          href="/verify/" data-i18n="nav.verify">Verify</a>
+        <a class="text-[#94A3B8] hover:text-[#F8FAFC] transition-colors" data-i18n="nav.verify" data-path="verify"
+          href="/verify/">Verify</a>
+        <a class="text-[#94A3B8] hover:text-[#F8FAFC] transition-colors" href="/bank-statement-to-excel.html">Bank
+          Statement to Excel</a>
       </nav>
       <!-- Right Side Actions -->
       <div class="flex items-center gap-3" data-pwa-install-mount>
@@ -107,6 +109,8 @@
         data-i18n="nav.security">Security</a>
       <a class="block text-sm text-[#94A3B8] hover:text-[#F8FAFC] py-1.5 font-medium" href="/verify/"
         data-i18n="nav.verify">Verify</a>
+      <a class="block text-sm text-[#94A3B8] hover:text-[#F8FAFC] py-1.5 font-medium"
+        href="/bank-statement-to-excel.html">Bank Statement to Excel</a>
       <div class="pt-3 border-t border-[#1E293B]">
         <a class="inline-flex text-xs bg-blue-600 text-white px-3 py-1.5 rounded-lg font-medium" href="/editor.html"
           data-i18n="nav.tryFree">Try It Free</a>
@@ -1312,6 +1316,8 @@
             data-i18n="nav.how">How It Works</a>
           <a class="text-[#94A3B8] hover:text-[#F8FAFC] transition-colors" data-path="use-cases" href="#use-cases"
             data-i18n="nav.useCases">Use Cases</a>
+          <a class="text-[#94A3B8] hover:text-[#F8FAFC] transition-colors"
+            href="/bank-statement-to-excel.html">Bank Statement to Excel</a>
         </div>
         <!-- Links: Trust & Legal -->
         <div class="lg:col-span-4 flex flex-col gap-3 text-sm">
@@ -1319,8 +1325,7 @@
             data-i18n="footer.trust">Trust &amp; Legal</span>
           <a class="text-[#94A3B8] hover:text-[#F8FAFC] transition-colors" data-path="security" href="/security/"
             data-i18n="footer.security">Security Proof</a>
-          <a class="text-[#94A3B8] hover:text-[#F8FAFC] transition-colors" data-path="verify" href="/verify/"
-            data-i18n="footer.verify">Verify It Yourself</a>
+          <a class="text-[#94A3B8] hover:text-[#F8FAFC] transition-colors" data-i18n="footer.verify" data-path="verify" href="/verify/">Verify It Yourself</a>
           <button class="text-left text-[#94A3B8] hover:text-[#F8FAFC] transition-colors" type="button"
             data-open-dialog="privacyPolicyDialog" data-i18n="legal.privacy">Privacy Policy</button>
           <button class="text-left text-[#94A3B8] hover:text-[#F8FAFC] transition-colors" type="button"
@@ -1344,7 +1349,7 @@
       and OCR text are processed inside your browser. They do not leave the tab, and they are not sent to a Redaktix
       server or any other server.</p>
     <p><span data-i18n="legal.verify">You can test this claim yourself:</span>
-      <a href="/verify/" data-i18n="legal.verifyLink">run the verification tests</a>.</p>
+      <a href="/verify/">run the verification tests</a>.</p>
     <button type="button" data-close-dialog data-i18n="legal.close">Close</button>
   </dialog>
   <dialog id="termsDialog" class="legal-dialog">

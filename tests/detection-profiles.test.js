@@ -30,6 +30,7 @@ const SINGLE_MODE_DETECTORS = [
   "session_id",
   "ssn",
   "routing_number",
+  "ein",
   "custom_rule",
 ];
 

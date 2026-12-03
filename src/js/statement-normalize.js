@@ -1,0 +1,163 @@
+/**
+ * statement-normalize.js
+ * Pure, dependency-free helpers for normalizing bank statement text.
+ */
+
+const MONTHS = {
+  jan: '01', feb: '02', mar: '03', apr: '04', may: '05', jun: '06',
+  jul: '07', aug: '08', sep: '09', oct: '10', nov: '11', dec: '12',
+};
+
+function pad(n) {
+  return String(n).padStart(2, '0');
+}
+
+function twoDigitYear(yy) {
+  const n = Number(yy);
+  return n < 70 ? 2000 + n : 1900 + n;
+}
+
+export function round2(num) {
+  return Math.round((Number(num) + Number.EPSILON) * 100) / 100;
+}
+
+export function detectCurrencySymbol(text) {
+  const s = String(text ?? '');
+  if (s.includes('$')) return 'USD';
+  if (s.includes('£')) return 'GBP';
+  if (s.includes('€')) return 'EUR';
+  return '';
+}
+
+export function parseStatementDate(token) {
+  if (token == null) return null;
+  const s = String(token).trim().replace(/\s+/g, ' ');
+  if (!s) return null;
+
+  let m = s.match(/^(\d{4})-(\d{2})-(\d{2})$/);
+  if (m) return `${m[1]}-${m[2]}-${m[3]}`;
+
+  // MM/DD/YYYY or MM/DD/YY (day-first when the first field cannot be a month)
+  m = s.match(/^(\d{1,2})\/(\d{1,2})\/(\d{4}|\d{2})$/);
+  if (m) {
+    let month = Number(m[1]);
+    let day = Number(m[2]);
+    if (month > 12 && day <= 12) [month, day] = [day, month];
+    if (month < 1 || month > 12 || day < 1 || day > 31) return null;
+    const year = m[3].length === 2 ? twoDigitYear(m[3]) : Number(m[3]);
+    return `${year}-${pad(month)}-${pad(day)}`;
+  }
+
+  // DD.MM.YYYY (or DD.MM.YY)
+  m = s.match(/^(\d{1,2})\.(\d{1,2})\.(\d{4}|\d{2})$/);
+  if (m) {
+    const day = Number(m[1]);
+    const month = Number(m[2]);
+    if (month < 1 || month > 12 || day < 1 || day > 31) return null;
+    const year = m[3].length === 2 ? twoDigitYear(m[3]) : Number(m[3]);
+    return `${year}-${pad(month)}-${pad(day)}`;
+  }
+
+  // DD-MM-YYYY (YYYY-MM-DD is handled above)
+  m = s.match(/^(\d{1,2})-(\d{1,2})-(\d{4})$/);
+  if (m) {
+    const day = Number(m[1]);
+    const month = Number(m[2]);
+    if (month < 1 || month > 12 || day < 1 || day > 31) return null;
+    return `${m[3]}-${pad(month)}-${pad(day)}`;
+  }
+
+  // DD MMM YYYY
+  m = s.match(/^(\d{1,2})\s+([A-Za-z]{3})[A-Za-z]*\.?,?\s+(\d{4})$/);
+  if (m && MONTHS[m[2].toLowerCase()]) {
+    return `${m[3]}-${MONTHS[m[2].toLowerCase()]}-${pad(Number(m[1]))}`;
+  }
+
+  // MMM DD, YYYY
+  m = s.match(/^([A-Za-z]{3})[A-Za-z]*\.?\s+(\d{1,2}),?\s+(\d{4})$/);
+  if (m && MONTHS[m[1].toLowerCase()]) {
+    return `${m[3]}-${MONTHS[m[1].toLowerCase()]}-${pad(Number(m[2]))}`;
+  }
+
+  // MMM DD (yearless)
+  m = s.match(/^([A-Za-z]{3})[A-Za-z]*\.?\s+(\d{1,2})$/);
+  if (m && MONTHS[m[1].toLowerCase()]) {
+    return `${MONTHS[m[1].toLowerCase()]}-${pad(Number(m[2]))}`;
+  }
+
+  return null;
+}
+
+export function parseStatementAmount(token) {
+  if (token == null) return null;
+  const original = String(token).trim();
+  if (!original) return null;
+
+  let s = original;
+  let isNegative = false;
+  let explicitSign = null;
+  let signed = false;
+  let parenthesized = false;
+
+  const currency = detectCurrencySymbol(original);
+  const hasCurrency = currency !== '' || /(?:US|CA|AU|A)\$/i.test(original);
+
+  if (/^\(.*\)$/.test(s)) {
+    parenthesized = true;
+    isNegative = true;
+    s = s.slice(1, -1).trim();
+  }
+
+  const drcr = s.match(/\b(DR|CR)\b\.?$/i);
+  if (drcr) {
+    const kind = drcr[1].toUpperCase();
+    explicitSign = kind === 'DR' ? 'debit' : 'credit';
+    isNegative = kind === 'DR';
+    s = s.slice(0, drcr.index).trim();
+  }
+
+  if (/[-−]\s*$/.test(s)) {
+    isNegative = true;
+    signed = true;
+    s = s.replace(/[-−]\s*$/, '').trim();
+  }
+
+  if (/^[-−+]/.test(s)) {
+    if (/^[-−]/.test(s)) isNegative = true;
+    signed = true;
+    s = s.slice(1).trim();
+  }
+
+  s = s.replace(/(?:[A-Z]{1,3})?\s*[$£€]/gi, '').replace(/,/g, '').replace(/\s+/g, '');
+  if (!/^\d+(?:\.\d+)?$/.test(s)) return null;
+
+  const hasDecimal = /\d\.\d/.test(s);
+  if (!hasDecimal && !hasCurrency && !drcr && !parenthesized && !signed) return null;
+
+  const value = round2(Number(s));
+  if (!Number.isFinite(value)) return null;
+
+  return { value, isNegative, explicitSign, currency };
+}
+
+const BOILERPLATE = [
+  /Page\s+\d+\s+of\s+\d+/i,
+  /Continued on next page/i,
+  /Member FDIC/i,
+  /Account Summary/i,
+  /Total Deposits/i,
+  /Total Withdrawals/i,
+  /Customer Service/i,
+];
+
+export function isBoilerplateLine(text) {
+  const s = String(text ?? '');
+  return BOILERPLATE.some((re) => re.test(s));
+}
+
+export function classifyBalanceSummaryLine(text) {
+  const s = String(text ?? '');
+  if (/opening\s+balance|beginning\s+balance|previous\s+balance/i.test(s)) return 'opening';
+  if (/ending\s+balance|closing\s+balance/i.test(s)) return 'closing';
+  return null;
+}

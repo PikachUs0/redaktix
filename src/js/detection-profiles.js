@@ -58,6 +58,7 @@ const SINGLE_MODE_DETECTORS = Object.freeze([
   "session_id",
   "ssn",
   "routing_number",
+  "ein",
   "custom_rule",
 ]);
 
