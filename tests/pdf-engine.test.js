@@ -125,7 +125,11 @@ describe("pdfEngine helpers", () => {
     const token = words.find((word) => word.text === "TR640006100519786457841326");
     assert.ok(token);
     assert.ok(uniformX - expectedX > 5, "fixture must expose uniform vs measured drift");
-    assert.ok(Math.abs(token.bbox.x - expectedX) < 0.5, "box starts at the measured prefix width");
+    const valuePad = Math.max(4, bbox.height * 0.45);
+    assert.ok(
+      Math.abs(token.bbox.x - Math.max(bbox.x, expectedX - valuePad)) < 0.5,
+      "box starts at the measured prefix width minus the left safety pad"
+    );
     assert.ok(token.bbox.x < uniformX, "box must not drift right into the token");
 
     // pdfTextContentToOcrResult must thread the measure function through.
@@ -147,7 +151,69 @@ describe("pdfEngine helpers", () => {
     const wired = result.words.find((word) => word.text === "TR640006100519786457841326");
     assert.ok(wired);
     const wiredExpected = 40 + 400 * (measureText(prefix) / measureText(text));
-    assert.ok(Math.abs(wired.bbox.x - wiredExpected) < 0.75);
+    const wiredPad = Math.max(4, wired.bbox.height * 0.45);
+    assert.ok(Math.abs(wired.bbox.x - Math.max(40, wiredExpected - wiredPad)) < 0.75);
+  });
+
+  it("left-pads inline label values so bold label spill cannot expose a leading character", () => {
+    const measureText = (value) => [...String(value)].reduce((sum, char) => {
+      if (/[A-Z0-9]/.test(char)) return sum + 10;
+      if (/[il\s]/.test(char)) return sum + 4;
+      return sum + 6;
+    }, 0);
+    const cases = [
+      "Beneficiary IBAN: TR640006100519786457841326",
+      "Tax Identification Number: 7123456789",
+      "Webhook Signing Secret: whsec_abcd1234",
+      "SSN: 384-56-7890",
+    ];
+    for (const text of cases) {
+      const bbox = { x: 100, y: 40, width: 320, height: 16 };
+      const valueStart = text.lastIndexOf(" ") + 1;
+      const value = text.slice(valueStart);
+      const expectedX = bbox.x + bbox.width * (measureText(text.slice(0, valueStart)) / measureText(text));
+      const pad = Math.max(4, bbox.height * 0.45);
+      const words = splitTextItemIntoWords(text, bbox, {
+        lineId: "pdf-0",
+        lineIndex: 0,
+        measureText,
+        horizontalPad: 0,
+      });
+      const token = words.find((word) => word.text === value);
+      assert.ok(token, text);
+      assert.ok(
+        Math.abs(token.bbox.x - Math.max(bbox.x, expectedX - pad)) < 0.5,
+        `left edge covers the label spill: ${text}`
+      );
+      assert.ok(token.bbox.x <= expectedX, `value box starts on or before the measured prefix: ${text}`);
+    }
+  });
+
+  it("keeps the first word flush with the parent text item left bound", () => {
+    const measureText = (value) => String(value).length * 10;
+    const bbox = { x: 100, y: 20, width: 300, height: 20 };
+    const words = splitTextItemIntoWords("hello world", bbox, {
+      lineId: "pdf-0",
+      lineIndex: 0,
+      measureText,
+      horizontalPad: 0,
+    });
+    assert.equal(words[0].bbox.x, bbox.x);
+  });
+
+  it("does not left-pad vertical word boxes", () => {
+    const measureText = (value) => String(value).length * 10;
+    const bbox = { x: 40, y: 10, width: 14, height: 120 };
+    const words = splitTextItemIntoWords("SSN 384", bbox, {
+      lineId: "pdf-0",
+      lineIndex: 0,
+      measureText,
+      horizontalPad: 0,
+      vertical: true,
+      advanceSign: 1,
+    });
+    assert.equal(words[0].bbox.x, bbox.x);
+    assert.equal(words[1].bbox.x, bbox.x);
   });
 
   it("adds a small horizontal safety pad around split PDF word boxes", () => {

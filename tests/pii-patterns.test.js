@@ -9,6 +9,14 @@ import {
   getPiiPreset,
   isValidIban,
 } from "../src/js/pii-patterns.js";
+import {
+  buildDetectionReview,
+  detectionsForAutomaticRedaction,
+  extractPhoneCandidates,
+  extractSsnCandidates,
+  extractVknCandidates,
+  phoneReviewHints,
+} from "../src/js/sensitive-detectors.js";
 
 /** Canonical, checksum-valid IBANs (one per requested country). */
 const VALID_IBANS = {
@@ -246,5 +254,76 @@ describe("PII_PRESETS", () => {
     assert.equal(getPiiPreset("iban").id, "iban");
     assert.equal(getPiiPreset("credit-card").shortLabel, "Card");
     assert.equal(getPiiPreset("does-not-exist"), null);
+  });
+});
+
+describe("order/reference keep context", () => {
+  // Mirrors how editor.js turns extractor output into a review.
+  const vknDetections = (source) => extractVknCandidates(source).map((candidate) => {
+    const text = typeof candidate === "string" ? candidate : candidate.text;
+    return {
+      type: "vkn",
+      text,
+      review: buildDetectionReview({
+        type: "vkn",
+        text,
+        vknUnlabeledChecksumFailed: typeof candidate === "object",
+      }),
+    };
+  });
+  const ssnDetections = (source) => extractSsnCandidates(source).map((candidate) => {
+    const text = typeof candidate === "string" ? candidate : candidate.text;
+    return {
+      type: "ssn",
+      text,
+      review: buildDetectionReview({
+        type: "ssn",
+        text,
+        ssnUnlabeled: typeof candidate === "object",
+      }),
+    };
+  });
+  const phoneDetections = (source) => extractPhoneCandidates(source).map((text) => ({
+    type: "phone",
+    text,
+    review: buildDetectionReview({ type: "phone", text, ...phoneReviewHints(source, text) }),
+  }));
+
+  it("keeps a checksum-valid tax id out of auto redaction under [KEEP - Order Reference]", () => {
+    const detections = vknDetections("[KEEP - Order Reference]\nOrder No: 1234567890");
+    assert.ok(detections.length > 0);
+    assert.equal(detectionsForAutomaticRedaction(detections).length, 0);
+  });
+
+  it("still auto-redacts the same checksum-valid tax id without an order label", () => {
+    const detections = vknDetections("Company tax record 1234567890");
+    assert.equal(detectionsForAutomaticRedaction(detections).length, 1);
+  });
+
+  it("does not auto-redact formatted SSNs under an order/reference label", () => {
+    assert.equal(detectionsForAutomaticRedaction(ssnDetections("Reference: 123-45-6789")).length, 0);
+    assert.equal(detectionsForAutomaticRedaction(ssnDetections("Sipariş No : 123-45-6789")).length, 0);
+  });
+
+  it("still auto-redacts a formatted SSN that carries an SSN label", () => {
+    assert.equal(detectionsForAutomaticRedaction(ssnDetections("SSN: 123-45-6789")).length, 1);
+  });
+
+  it("does not auto-redact phone-shaped order codes", () => {
+    const detections = phoneDetections("[KEEP - Order Reference]\nOrder Code: 05321234567");
+    assert.ok(detections.length > 0);
+    assert.equal(detectionsForAutomaticRedaction(detections).length, 0);
+  });
+
+  it("still auto-redacts a genuine labeled phone", () => {
+    assert.equal(detectionsForAutomaticRedaction(phoneDetections("Tel: 05321234567")).length, 1);
+  });
+
+  it("keeps invalid-checksum order codes review-only under Turkish labels", () => {
+    for (const source of ["Sipariş No : 1111111111", "Referans : 5432109876"]) {
+      const detections = vknDetections(source);
+      assert.ok(detections.length > 0, source);
+      assert.equal(detectionsForAutomaticRedaction(detections).length, 0, source);
+    }
   });
 });

@@ -333,6 +333,16 @@ export function splitTextItemIntoWords(text, bbox, meta) {
       }
     }
 
+    // Bold PDF labels are often wider than the canvas `measureText` estimate,
+    // which would leave the first 1-2 value characters exposed on the left.
+    // Extend the box leftwards, clamped to the parent text item's left bound.
+    if (!vertical) {
+      const leftPad = Math.max(4, bbox.height * 0.45);
+      const left = Math.max(bbox.x, x - leftPad);
+      width += x - left;
+      x = left;
+    }
+
     return {
       text: part.text,
       confidence,

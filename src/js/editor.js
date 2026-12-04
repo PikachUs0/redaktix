@@ -76,6 +76,7 @@ import {
   normalizeBox,
   padBoundingBox,
   extractApiTokenCandidates,
+  findAwsSecretRowMatches,
   extractIpv6Candidates,
   extractLocationCandidates,
   canonicalPersonNameKey,
@@ -5802,6 +5803,11 @@ document.addEventListener("DOMContentLoaded", () => {
       ocrLinesById = new Map(lines.map((line) => [line.id, line]));
       const candidates = createDetectionCandidates(words);
       const labeledValueDetections = detectValuesBesideSensitiveLabels(words);
+      const structuredDetections = detectStructuredDataFromLines(lines);
+      const structuredIds = new Set(structuredDetections.map((detection) => detection.id));
+      const awsSecretRowDetections = detectAwsSecretRowsFromPdfLines(lines).filter(
+        (detection) => !structuredIds.has(detection.id)
+      );
       const beforeSuppress = removeDuplicateDetections(
         filterDetectionsForProfile([
           ...detectApiTokenCandidates(candidates),
@@ -5820,7 +5826,8 @@ document.addEventListener("DOMContentLoaded", () => {
           ...detectPersonNameCandidates(candidates),
           ...detectLocationCandidates(candidates),
           ...detectSessionIdCandidates(candidates),
-          ...detectStructuredDataFromLines(lines),
+          ...awsSecretRowDetections,
+          ...structuredDetections,
           ...labeledValueDetections,
         ], editorState.detectionProfile)
       );
@@ -7125,6 +7132,24 @@ document.addEventListener("DOMContentLoaded", () => {
       .replace(/[^a-z0-9]/g, "");
   }
 
+  function detectAwsSecretRowsFromPdfLines(lines) {
+    const detections = [];
+    for (const match of findAwsSecretRowMatches(lines)) {
+      const source = {
+        words: match.words,
+        confidence: match.confidence,
+        lineIndex: match.lineIndex,
+      };
+      const detection = createDetection(source, "api_token", "Possible API token", match.text, {
+        boxText: match.boxText || match.text,
+      });
+      if (detection && !detections.some((item) => item.id === detection.id)) {
+        detections.push(detection);
+      }
+    }
+    return detections;
+  }
+
   function detectStructuredDataFromLines(lines) {
     return detectStructuredLines(lines, {
       profileId: editorState.detectionProfile,
@@ -7641,7 +7666,7 @@ document.addEventListener("DOMContentLoaded", () => {
       if (editorState.reviewFocusId !== id) return;
       const progress = (now - start) / 700;
       editorState.reviewPulse = progress >= 1 ? 0 : Math.sin(progress * Math.PI * 2) * (1 - progress);
-      paintOverlay(editorState.detections, editorState.isDrawing);
+      paintOverlay(detectionsForCurrentPdfPage(), editorState.isDrawing);
       if (progress < 1) {
         editorState.reviewPulseFrame = window.requestAnimationFrame(step);
       }

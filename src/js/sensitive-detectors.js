@@ -481,6 +481,29 @@ function hasPhoneLabelBefore(source, index) {
   return /(?:^|[^a-z])(?:tel|telefon|phone)\s*:?\s*$/i.test(before);
 }
 
+const ORDER_REFERENCE_LABEL_WINDOW = 56;
+
+/**
+ * True when a standalone number sits directly under an order/reference label
+ * such as "[KEEP - Order Reference]", "Order No:", "Reference:", "Sipariş No:"
+ * or "Referans:". Those codes are identifiers, not phone/SSN/tax ids, so they
+ * stay visible for review but are never auto-redacted.
+ */
+export function orderReferencePrecedes(source, index) {
+  const before = foldTurkish(String(source || "").slice(Math.max(0, index - ORDER_REFERENCE_LABEL_WINDOW), index))
+    .replace(/[^a-z0-9]+/g, " ")
+    .trim();
+  if (!before) return false;
+  if (/(?:^| )keep order(?: reference)?$/.test(before)) return true;
+  if (/(?:^| )order(?: (?:no|number|ref|reference|id|code))?$/.test(before)) return true;
+  if (/(?:^| )ref(?:erence)?$/.test(before)) return true;
+  if (/(?:^| )siparis(?: (?:no|number|numarasi))?$/.test(before)) return true;
+  if (/(?:^| )referans$/.test(before)) return true;
+  // OCR/candidate text can glue label words together (e.g. "KEEP-OrderReference").
+  const compact = before.replace(/[^a-z0-9]+/g, "");
+  return /(?:keeporderreference|keeporderref|orderreference|orderref|orderno|ordernumber|ordercode|orderid|siparisno|siparisnumarasi|siparis|referans)$/.test(compact);
+}
+
 export function phoneReviewHints(source, phoneText) {
   const original = String(source || "");
   const rewritten = rewriteTrunkLetterO(original);
@@ -489,7 +512,8 @@ export function phoneReviewHints(source, phoneText) {
   const labelBased = index >= 0 && hasPhoneLabelBefore(rewritten, index);
   const ocrCorrected = index >= 0 && original.slice(index, index + phone.length) !== phone;
   const carrierSkipped = labelBased && /^\s*0(?!0)/.test(phone) && !hasTurkishCarrierPrefix(phone);
-  return { labelBased, ocrCorrected, carrierSkipped };
+  const orderReference = index >= 0 && orderReferencePrecedes(rewritten, index);
+  return { labelBased, ocrCorrected, carrierSkipped, orderReference };
 }
 
 export function extractPhoneCandidates(value) {
@@ -777,6 +801,7 @@ export function buildDetectionReview({
   seedPhraseReview = false,
   ssnUnlabeled = false,
   routingUnlabeled = false,
+  orderReference = false,
 } = {}) {
   const ocrConfidence = Number(confidence);
   const safeConfidence = Number.isFinite(ocrConfidence) ? ocrConfidence : null;
@@ -792,6 +817,10 @@ export function buildDetectionReview({
   const unlabeledSsn = Boolean(ssnUnlabeled);
   const unlabeledRouting = Boolean(routingUnlabeled);
   const seedNeedsReview = Boolean(seedPhraseReview) || type === "seed_phrase";
+  // A checksum-valid VKN can still arrive as review-only when it sits under an
+  // order/reference label; that is a context guard, not a checksum failure.
+  const orderReferenceVkn = unlabeledVkn && type === "vkn" && isValidVkn(text);
+  const orderReferenceReview = Boolean(orderReference) || orderReferenceVkn;
   let validation = "unverified";
   if (unlabeledVkn || ibanUnverified || customIdNeedsReview || shortEnvSecret || unlabeledPassport || unlabeledSsn || unlabeledRouting || seedNeedsReview) {
     validation = "unverified";
@@ -804,8 +833,11 @@ export function buildDetectionReview({
   ].includes(type)) validation = "pattern";
 
   const warnings = [];
-  if (unlabeledVkn) {
+  if (unlabeledVkn && !orderReferenceVkn) {
     warnings.push(VKN_UNLABELED_CHECKSUM_WARNING);
+  }
+  if (orderReferenceReview) {
+    warnings.push(ORDER_REFERENCE_REVIEW_WARNING);
   }
   if (customIdNeedsReview) {
     warnings.push(CUSTOM_ID_REVIEW_WARNING);
@@ -860,12 +892,12 @@ export function buildDetectionReview({
     truncated: credentialTruncated,
     warnings,
   };
-  if (ibanUnverified || unlabeledVkn || customIdNeedsReview || shortEnvSecret || unlabeledPassport || unlabeledSsn || unlabeledRouting || seedNeedsReview) {
+  if (orderReferenceReview || ibanUnverified || unlabeledVkn || customIdNeedsReview || shortEnvSecret || unlabeledPassport || unlabeledSsn || unlabeledRouting || seedNeedsReview) {
     review.needsReview = true;
-    if (ibanUnverified || customIdNeedsReview || shortEnvSecret || unlabeledPassport || unlabeledSsn || unlabeledRouting || seedNeedsReview) {
+    if (orderReferenceReview || ibanUnverified || customIdNeedsReview || shortEnvSecret || unlabeledPassport || unlabeledSsn || unlabeledRouting || seedNeedsReview) {
       review.patternMatched = true;
     }
-    if (unlabeledVkn) review.lowConfidence = true;
+    if (unlabeledVkn && !orderReferenceVkn) review.lowConfidence = true;
   }
   return review;
 }
@@ -1679,6 +1711,7 @@ export function detectPhone(value, bbox) {
 
 const VKN_TOKEN = /(?<![0-9OoIl|SsBb])[0-9OoIl|SsBb]{10}(?![0-9OoIl|SsBb])/g;
 export const VKN_UNLABELED_CHECKSUM_WARNING = "unlabeled 10-digit number, checksum failed";
+export const ORDER_REFERENCE_REVIEW_WARNING = "Order/reference code kept visible. Confirm before redacting.";
 export const CUSTOM_ID_REVIEW_WARNING = "possible ID, verify";
 
 /**
@@ -1735,7 +1768,13 @@ export function extractVknCandidates(value) {
     const raw = found[0];
     if (vknInsideLongTokenRun(source, found.index, raw.length)) continue;
     if (/^\d{10}$/.test(raw) && isValidVkn(raw)) {
-      kept.push(raw);
+      // Standalone order/reference codes can coincidentally pass the VKN
+      // checksum; keep them visible for review instead of auto-redacting.
+      if (orderReferencePrecedes(source, found.index)) {
+        review.push({ text: raw, needsReview: true, orderReference: true });
+      } else {
+        kept.push(raw);
+      }
       continue;
     }
     if (vknLabelPrecedes(source, found.index)) {
@@ -1991,6 +2030,11 @@ export function extractSsnCandidates(value) {
     const digits = found[0].replace(/\D/g, "");
     if (!isValidSsn(digits)) continue;
     consumed.push([found.index, found.index + found[0].length]);
+    // "Reference: 123-45-6789" is an order/reference code, not an SSN.
+    if (!ssnLabelPrecedes(source, found.index) && orderReferencePrecedes(source, found.index)) {
+      review.push({ text: found[0], needsReview: true });
+      continue;
+    }
     kept.push(found[0]);
   }
 
