@@ -397,6 +397,13 @@
   font-family: var(--ls-license-modal-font-mono, var(--font-mono, ui-monospace, monospace));
   font-size: 14px;
   font-weight: 600;
+  color: var(--ls-license-modal-success-text, var(--color-success-text, #064e3b));
+}
+
+/* The active card sits on a light green surface: force dark, high-contrast copy
+ * (the same success-text token as the email) instead of generic muted text. */
+.ls-license-modal-active-key .ls-license-modal-label {
+  color: var(--ls-license-modal-success-text, var(--color-success-text, #064e3b));
 }
 
 .ls-license-modal-email {
@@ -409,7 +416,7 @@
 .ls-license-modal-active-note {
   margin: 0;
   font-size: 13.5px;
-  color: var(--ls-license-modal-text-secondary, var(--color-text-secondary, #4b5568));
+  color: var(--ls-license-modal-success-text, var(--color-success-text, #064e3b));
 }
 
 /* -------------------------------------------------------------- spinner */

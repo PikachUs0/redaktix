@@ -595,6 +595,14 @@ export function createLicenseManager(config = {}) {
   }
 
   function renderFreeView() {
+    // Restore the default free-plan warning unless a specific reason is shown
+    // (e.g. after deactivating inside the dialog).
+    if (modalReason) {
+      if (!modalReason.textContent) {
+        modalReason.textContent = `Free plan is limited to ${cfg.freePageLimit} pages per file. Unlock unlimited pages & batch ZIP export.`;
+      }
+      modalReason.hidden = false;
+    }
     modalBody.innerHTML = `
       <div class="ls-license-modal-grid">
         <section class="ls-license-modal-plan ls-license-modal-plan-free">
@@ -655,6 +663,11 @@ export function createLicenseManager(config = {}) {
 
   function renderProView(successMessage) {
     const info = getLicenseInfo();
+    // The free-plan page-limit warning is meaningless once Pro is active.
+    if (modalReason) {
+      modalReason.hidden = true;
+      modalReason.textContent = "";
+    }
     const email = info?.customerEmail ? `<span class="ls-license-modal-email">${info.customerEmail}</span>` : "";
     modalBody.innerHTML = `
       <div class="ls-license-modal-active">

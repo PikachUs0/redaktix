@@ -6,8 +6,11 @@
  * exercised without a bundler.
  */
 import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
 import { registerHooks } from "node:module";
+import { join, resolve } from "node:path";
 import { beforeEach, describe, it } from "node:test";
+import { fileURLToPath } from "node:url";
 
 registerHooks({
   resolve(specifier, context, nextResolve) {
@@ -211,5 +214,42 @@ describe("license validation — revocation messages", () => {
     assert.equal(result.ok, false);
     assert.doesNotMatch(result.message, /\n\s*at\s+/);
     assert.doesNotMatch(result.message, /\/srv\/app/);
+  });
+});
+
+/* ------------------------------------------------------------------ */
+/* Pro active view — source/rules guards (no browser)                  */
+/* ------------------------------------------------------------------ */
+
+const ROOT = resolve(fileURLToPath(new URL("..", import.meta.url)));
+const MODAL_CSS = readFileSync(join(ROOT, "src", "css", "license-modal.css"), "utf8");
+const LICENSE_SOURCE = readFileSync(join(ROOT, "src", "js", "license.js"), "utf8");
+
+/** Return the declaration body of the first rule whose selector list starts at `selector`. */
+function ruleBody(css, selector) {
+  const idx = css.indexOf(selector);
+  assert.ok(idx >= 0, `expected a rule for ${selector}`);
+  const open = css.indexOf("{", idx);
+  const close = css.indexOf("}", open);
+  assert.ok(open >= 0 && close > open, `expected a declaration block for ${selector}`);
+  return css.slice(open + 1, close);
+}
+
+describe("pro active view — contrast and warning banner", () => {
+  it("renders the active-card License label, key and note in the dark success text color", () => {
+    const expected = /color:\s*var\(--ls-license-modal-success-text/;
+
+    assert.match(ruleBody(MODAL_CSS, ".ls-license-modal-active-key .ls-license-modal-label"), expected);
+    assert.match(ruleBody(MODAL_CSS, ".ls-license-modal-active-key code"), expected);
+    assert.match(ruleBody(MODAL_CSS, ".ls-license-modal-active-note"), expected);
+  });
+
+  it("hides the free-plan warning banner when the Pro view renders", () => {
+    const start = LICENSE_SOURCE.indexOf("function renderProView(");
+    const end = LICENSE_SOURCE.indexOf("function setLoading(");
+    assert.ok(start >= 0 && end > start, "expected renderProView to precede setLoading");
+
+    const body = LICENSE_SOURCE.slice(start, end);
+    assert.match(body, /modalReason\.hidden\s*=\s*true/);
   });
 });
