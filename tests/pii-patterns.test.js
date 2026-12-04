@@ -326,4 +326,26 @@ describe("order/reference keep context", () => {
       assert.equal(detectionsForAutomaticRedaction(detections).length, 0, source);
     }
   });
+
+  it("keeps an order code review-only when the label sits on the previous line", () => {
+    for (const source of [
+      "[KEEP - Order Reference]\n1234567890",
+      "Order Reference - Customer Copy\n1234567890",
+      "Order No:\n1234567890",
+    ]) {
+      const detections = vknDetections(source);
+      assert.ok(detections.length > 0, source);
+      assert.equal(detectionsForAutomaticRedaction(detections).length, 0, source);
+    }
+  });
+
+  it("keeps an SSN-shaped order code review-only when the label is on the previous line", () => {
+    assert.equal(detectionsForAutomaticRedaction(ssnDetections("Order Reference\n123-45-6789")).length, 0);
+  });
+
+  it("keeps a phone-shaped order code review-only when the label is on the previous line", () => {
+    const detections = phoneDetections("[KEEP - Order Reference]\n05321234567");
+    assert.ok(detections.length > 0);
+    assert.equal(detectionsForAutomaticRedaction(detections).length, 0);
+  });
 });

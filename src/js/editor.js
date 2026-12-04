@@ -988,10 +988,31 @@ document.addEventListener("DOMContentLoaded", () => {
       const textScan = await scanPdfDocumentPages(session.document, {
         scale: session.scale,
         signal: controller?.signal,
-        detectFn: (ocrResult) => buildDetectionsFromOcr(ocrResult, {
-          imageWidth: Number(ocrResult?.canvasWidth) || 0,
-          imageHeight: Number(ocrResult?.canvasHeight) || 0,
-        }),
+        detectFn: (ocrResult) => {
+          const imageWidth = Number(ocrResult?.canvasWidth) || 0;
+          const imageHeight = Number(ocrResult?.canvasHeight) || 0;
+          const previousOverride = editorState.scanImageOverride;
+          if (imageWidth > 0 && imageHeight > 0) {
+            editorState.scanImageOverride = { width: imageWidth, height: imageHeight };
+          }
+          try {
+            const detections = buildDetectionsFromOcr(ocrResult, { imageWidth, imageHeight });
+            // pdf.js can split one visual row into sibling lines (empty hasEOL items), so
+            // re-run the row matcher on the raw text-layer lines and merge by detection id.
+            const lines = Array.isArray(ocrResult?.lines)
+              ? ocrResult.lines.filter((line) => line?.bbox && String(line.text || "").trim())
+              : [];
+            const seen = new Set(detections.map((detection) => detection.id));
+            const awsSecretRowDetections = detectAwsSecretRowsFromPdfLines(lines).filter(
+              (detection) => detection && !seen.has(detection.id)
+            );
+            return awsSecretRowDetections.length
+              ? [...detections, ...awsSecretRowDetections]
+              : detections;
+          } finally {
+            editorState.scanImageOverride = previousOverride;
+          }
+        },
         onPageError: (error, pageNumber, phase) => {
           pageFailures += 1;
           console.error(`Redaktix PDF ${phase} failed on page ${pageNumber}:`, error);

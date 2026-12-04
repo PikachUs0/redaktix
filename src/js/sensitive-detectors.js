@@ -482,6 +482,33 @@ function hasPhoneLabelBefore(source, index) {
 }
 
 const ORDER_REFERENCE_LABEL_WINDOW = 56;
+const ORDER_REFERENCE_COMPACT_LABEL =
+  /(?:keeporderreference|keeporderref|orderreference|orderref|orderno|ordernumber|ordercode|orderid|siparisno|siparisnumarasi|siparis|referans)$/;
+const ORDER_REFERENCE_LEADING_LABEL =
+  /^(?:keeporderreference|keeporderref|orderreference|orderref|orderno|ordernumber|ordercode|orderid|reference|siparisno|siparisnumarasi|siparis|referans)/;
+
+function normalizeOrderLabel(value) {
+  return foldTurkish(String(value || "")).replace(/[^a-z0-9]+/g, " ").trim();
+}
+
+function orderLabelBefore(before) {
+  if (!before) return false;
+  if (/(?:^| )keep order(?: reference)?$/.test(before)) return true;
+  if (/(?:^| )order(?: (?:no|number|ref|reference|id|code))?$/.test(before)) return true;
+  if (/(?:^| )ref(?:erence)?$/.test(before)) return true;
+  if (/(?:^| )siparis(?: (?:no|number|numarasi))?$/.test(before)) return true;
+  if (/(?:^| )referans$/.test(before)) return true;
+  // OCR/candidate text can glue label words together (e.g. "KEEP-OrderReference").
+  return ORDER_REFERENCE_COMPACT_LABEL.test(before.replace(/[^a-z0-9]+/g, ""));
+}
+
+function orderLabelOnLineAbove(source, index) {
+  const lineBreak = String(source || "").lastIndexOf("\n", Math.max(0, index - 1));
+  if (lineBreak <= 0) return false;
+  const lineStart = String(source || "").lastIndexOf("\n", lineBreak - 1) + 1;
+  const compact = normalizeOrderLabel(String(source).slice(lineStart, lineBreak)).replace(/[^a-z0-9]+/g, "");
+  return ORDER_REFERENCE_LEADING_LABEL.test(compact);
+}
 
 /**
  * True when a standalone number sits directly under an order/reference label
@@ -490,18 +517,9 @@ const ORDER_REFERENCE_LABEL_WINDOW = 56;
  * stay visible for review but are never auto-redacted.
  */
 export function orderReferencePrecedes(source, index) {
-  const before = foldTurkish(String(source || "").slice(Math.max(0, index - ORDER_REFERENCE_LABEL_WINDOW), index))
-    .replace(/[^a-z0-9]+/g, " ")
-    .trim();
-  if (!before) return false;
-  if (/(?:^| )keep order(?: reference)?$/.test(before)) return true;
-  if (/(?:^| )order(?: (?:no|number|ref|reference|id|code))?$/.test(before)) return true;
-  if (/(?:^| )ref(?:erence)?$/.test(before)) return true;
-  if (/(?:^| )siparis(?: (?:no|number|numarasi))?$/.test(before)) return true;
-  if (/(?:^| )referans$/.test(before)) return true;
-  // OCR/candidate text can glue label words together (e.g. "KEEP-OrderReference").
-  const compact = before.replace(/[^a-z0-9]+/g, "");
-  return /(?:keeporderreference|keeporderref|orderreference|orderref|orderno|ordernumber|ordercode|orderid|siparisno|siparisnumarasi|siparis|referans)$/.test(compact);
+  const text = String(source || "");
+  const before = normalizeOrderLabel(text.slice(Math.max(0, index - ORDER_REFERENCE_LABEL_WINDOW), index));
+  return orderLabelBefore(before) || orderLabelOnLineAbove(text, index);
 }
 
 export function phoneReviewHints(source, phoneText) {
