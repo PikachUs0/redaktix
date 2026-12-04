@@ -1703,13 +1703,21 @@ export function detectTCKN(value, bbox) {
   ));
 }
 
+// Vertical padding is capped so a redaction box never bleeds onto the heading or
+// text line directly above/below the matched line.
+const MAX_VERTICAL_BOX_PADDING = 2;
+
 export function padBoundingBox(box, padding = 2) {
-  const pad = Number(padding);
-  if (!box || !(pad > 0)) return box || null;
-  const x0 = Number(box.x0 ?? box.x) - pad;
-  const y0 = Number(box.y0 ?? box.y) - pad;
-  const x1 = (Number.isFinite(Number(box.x1)) ? Number(box.x1) : Number(box.x) + Number(box.width)) + pad;
-  const y1 = (Number.isFinite(Number(box.y1)) ? Number(box.y1) : Number(box.y) + Number(box.height)) + pad;
+  if (!box) return null;
+  const isObject = padding && typeof padding === "object";
+  const padX = Number(isObject ? padding.padX : padding);
+  const padY = Number(isObject ? padding.padY : padding);
+  const resolvedPadY = Number.isFinite(padY) ? Math.min(padY, MAX_VERTICAL_BOX_PADDING) : 0;
+  if (!Number.isFinite(padX) || !(padX > 0) || !(resolvedPadY > 0)) return box;
+  const x0 = Number(box.x0 ?? box.x) - padX;
+  const y0 = Number(box.y0 ?? box.y) - resolvedPadY;
+  const x1 = (Number.isFinite(Number(box.x1)) ? Number(box.x1) : Number(box.x) + Number(box.width)) + padX;
+  const y1 = (Number.isFinite(Number(box.y1)) ? Number(box.y1) : Number(box.y) + Number(box.height)) + resolvedPadY;
   if (![x0, y0, x1, y1].every(Number.isFinite) || x1 <= x0 || y1 <= y0) return box;
   return { x0, y0, x1, y1, x: x0, y: y0, width: x1 - x0, height: y1 - y0, w: x1 - x0, h: y1 - y0 };
 }
@@ -1827,8 +1835,22 @@ export function detectVkn(value, bbox) {
   });
 }
 
+const IPV4_PATTERN =
+  /(?<!\d)(?:(?:25[0-5]|2[0-4][0-9]|[01]?[0-9][0-9]?)\.){3}(?:25[0-5]|2[0-4][0-9]|[01]?[0-9][0-9]?)(?::[0-9]{1,5})?(?!\d)/g;
+// Software versions such as `v2.14.88.3` or `version 4.10.22.9` are not IPv4 hosts.
+const IPV4_VERSION_PREFIX = /(?:^|[^A-Za-z0-9])(?:v\.?|version)[\s.:-]*$/i;
+
+export function isVersionPrefixedIpv4(source, index) {
+  return IPV4_VERSION_PREFIX.test(String(source || "").slice(0, index));
+}
+
 export function detectIPv4(value, bbox) {
-  const matches = String(value || "").match(/(?<!\d)(?:(?:25[0-5]|2[0-4][0-9]|[01]?[0-9][0-9]?)\.){3}(?:25[0-5]|2[0-4][0-9]|[01]?[0-9][0-9]?)(?::[0-9]{1,5})?(?!\d)/g) || [];
+  const source = String(value || "");
+  const matches = [];
+  for (const found of source.matchAll(IPV4_PATTERN)) {
+    if (isVersionPrefixedIpv4(source, found.index)) continue;
+    matches.push(found[0]);
+  }
   return unique(matches).filter((ip) => {
     const [address, port] = ip.split(":");
     if (!address.split(".").every((part) => Number(part) <= 255)) return false;
@@ -1991,18 +2013,33 @@ export function detectIpv6InScan(words, imageWidth, imageHeight) {
   });
 }
 
+const OCR_DIGIT_GLYPHS = /[OoIl|SsBb]/g;
+const OCR_DIGIT_GLYPH_VALUES = { o: "0", i: "1", l: "1", "|": "1", s: "5", b: "8" };
+
+/**
+ * Normalize OCR lookalike glyphs that show up in digit positions
+ * (O/o→0, I/l→1, S/s→5, B/b→8) before checksum/business validation.
+ */
+export function normalizeOcrDigits(value) {
+  return String(value ?? "").replace(
+    OCR_DIGIT_GLYPHS,
+    (glyph) => OCR_DIGIT_GLYPH_VALUES[glyph.toLowerCase()] ?? glyph
+  );
+}
+
 function isRepeatedDigitCard(value) {
-  const digits = String(value || "").replace(/\D/g, "");
+  const digits = normalizeOcrDigits(value).replace(/\D/g, "");
   return /^(\d)\1{12,18}$/.test(digits);
 }
 
-const CARD_CANDIDATE = /(?<!\d)(?:\d[ \t-]?){12,18}\d(?!\d)/g;
+const CARD_CANDIDATE =
+  /(?<![0-9OoIl|SsBb])(?:[0-9OoIl|SsBb][ \t-]?){12,18}[0-9OoIl|SsBb](?![0-9OoIl|SsBb])/g;
 
 export function extractCreditCardCandidates(value) {
   const matches = String(value || "").match(CARD_CANDIDATE) || [];
   return unique(matches.map((match) => match.replace(/[ \t-]+$/g, "")).filter((match) => {
-    const digits = match.replace(/\D/g, "");
-    return digits.length >= 13 && digits.length <= 19 && passesLuhn(match) && !isRepeatedDigitCard(match);
+    const digits = normalizeOcrDigits(match).replace(/\D/g, "");
+    return digits.length >= 13 && digits.length <= 19 && passesLuhn(digits) && !isRepeatedDigitCard(match);
   }));
 }
 
@@ -2012,12 +2049,13 @@ export function detectCreditCard(value, bbox) {
 
 /** --- US Social Security Number (SSN) --- */
 
-const SSN_FORMATTED = /(?<!\d)(\d{3})[-\s\u2013\u2014](\d{2})[-\s\u2013\u2014](\d{4})(?!\d)/g;
-const SSN_BARE = /(?<!\d)(\d{9})(?!\d)/g;
+const SSN_FORMATTED =
+  /(?<![0-9OoIl|SsBb])([0-9OoIl|SsBb]{3})[-\s\u2013\u2014]([0-9OoIl|SsBb]{2})[-\s\u2013\u2014]([0-9OoIl|SsBb]{4})(?![0-9OoIl|SsBb])/g;
+const SSN_BARE = /(?<![0-9OoIl|SsBb])([0-9OoIl|SsBb]{9})(?![0-9OoIl|SsBb])/g;
 const SSN_LABEL_WINDOW = 32;
 
 export function isValidSsn(value) {
-  const digits = String(value || "").replace(/\D/g, "");
+  const digits = normalizeOcrDigits(value).replace(/\D/g, "");
   if (!/^\d{9}$/.test(digits)) return false;
   const area = Number(digits.slice(0, 3));
   const group = Number(digits.slice(3, 5));
@@ -2045,7 +2083,7 @@ export function extractSsnCandidates(value) {
   const overlaps = (start, end) => consumed.some(([from, to]) => start < to && end > from);
 
   for (const found of source.matchAll(SSN_FORMATTED)) {
-    const digits = found[0].replace(/\D/g, "");
+    const digits = normalizeOcrDigits(found[0]).replace(/\D/g, "");
     if (!isValidSsn(digits)) continue;
     consumed.push([found.index, found.index + found[0].length]);
     // "Reference: 123-45-6789" is an order/reference code, not an SSN.
@@ -2086,19 +2124,19 @@ export function detectSsn(value, bbox) {
 
 /** --- US ABA bank routing number --- */
 
-const ROUTING_BARE = /(?<!\d)(\d{9})(?!\d)/g;
+const ROUTING_BARE = /(?<![0-9OoIl|SsBb])([0-9OoIl|SsBb]{9})(?![0-9OoIl|SsBb])/g;
 const ROUTING_LABEL_WINDOW = 32;
 const ROUTING_PREFIX_RANGES = [[0, 12], [21, 32], [61, 72], [80, 80]];
 
 export function hasAbaRoutingPrefix(value) {
-  const digits = String(value || "").replace(/\D/g, "");
+  const digits = normalizeOcrDigits(value).replace(/\D/g, "");
   if (!/^\d{9}$/.test(digits)) return false;
   const prefix = Number(digits.slice(0, 2));
   return ROUTING_PREFIX_RANGES.some(([low, high]) => prefix >= low && prefix <= high);
 }
 
 export function isValidAbaRoutingNumber(value) {
-  const digits = String(value || "").replace(/\D/g, "");
+  const digits = normalizeOcrDigits(value).replace(/\D/g, "");
   if (!hasAbaRoutingPrefix(digits)) return false;
   const [d1, d2, d3, d4, d5, d6, d7, d8, d9] = digits.split("").map(Number);
   const checksum = 3 * (d1 + d4 + d7) + 7 * (d2 + d5 + d8) + (d3 + d6 + d9);
@@ -2111,21 +2149,25 @@ function routingLabelPrecedes(source, index) {
 }
 
 /**
- * Returns checksum-valid ABA routing numbers as strings, and prefix-only
- * (checksum-failed, labeled) matches as review-only objects.
+ * Returns checksum-valid ABA routing numbers (only with routing context) as
+ * strings, and prefix-only (checksum-failed, labeled) matches as review-only
+ * objects. A bare 9-digit number that merely looks like an ABA prefix is never
+ * flagged without routing context, so invoice/reference IDs stay untouched.
  */
 export function extractRoutingNumberCandidates(value) {
   const source = String(value || "");
   const kept = [];
   const review = [];
   for (const found of source.matchAll(ROUTING_BARE)) {
-    const digits = found[0];
+    const text = found[0];
+    const digits = normalizeOcrDigits(text).replace(/\D/g, "");
     if (!hasAbaRoutingPrefix(digits)) continue;
+    const labeled = routingLabelPrecedes(source, found.index);
     if (isValidAbaRoutingNumber(digits)) {
-      kept.push(digits);
+      if (labeled) kept.push(text);
       continue;
     }
-    if (routingLabelPrecedes(source, found.index)) review.push({ text: digits, needsReview: true });
+    if (labeled) review.push({ text, needsReview: true });
   }
   const out = unique(kept);
   for (const item of review) {
@@ -2148,7 +2190,8 @@ export function detectRoutingNumber(value, bbox) {
 
 /** --- US Employer Identification Number (EIN) --- */
 
-const EIN_FORMATTED = /\b\d{2}-\d{7}\b/g;
+const EIN_FORMATTED =
+  /(?<![0-9A-Za-z])([0-9OoIl|SsBb]{2}-[0-9OoIl|SsBb]{7})(?![0-9A-Za-z])/g;
 
 /** Valid IRS campus prefixes (two-digit, inclusive ranges). */
 const EIN_PREFIX_RANGES = [
@@ -2157,14 +2200,15 @@ const EIN_PREFIX_RANGES = [
 ];
 
 export function hasEinPrefix(value) {
-  const digits = String(value || "").replace(/\D/g, "");
+  const digits = normalizeOcrDigits(value).replace(/\D/g, "");
   if (!/^\d{9}$/.test(digits)) return false;
   const prefix = Number(digits.slice(0, 2));
   return EIN_PREFIX_RANGES.some(([low, high]) => prefix >= low && prefix <= high);
 }
 
 export function isValidEin(value) {
-  const match = String(value || "").trim().match(/^(\d{2})-(\d{7})$/);
+  const normalized = normalizeOcrDigits(value);
+  const match = String(normalized).trim().match(/^(\d{2})-(\d{7})$/);
   if (!match) return false;
   return hasEinPrefix(`${match[1]}${match[2]}`);
 }
@@ -2175,7 +2219,7 @@ export function extractEinCandidates(value) {
   const kept = [];
   for (const found of source.matchAll(EIN_FORMATTED)) {
     if (!isValidEin(found[0])) continue;
-    kept.push(found[0]);
+    kept.push(found[1]);
   }
   return unique(kept);
 }
@@ -2423,6 +2467,66 @@ export function findBearerTokenMatchesFromLines(lines) {
       text,
       span: firstSpan,
       boxText: firstSpan,
+      words: firstWords,
+      confidence: Number(first?.confidence) || 90,
+      lineIndex: Number.isFinite(Number(first?.lineIndex)) ? Number(first.lineIndex) : index,
+    });
+    matches.push({
+      text,
+      span: continuation,
+      boxText: continuation,
+      words: secondWords,
+      confidence: Number(second?.confidence) || 90,
+      lineIndex: Number.isFinite(Number(second?.lineIndex))
+        ? Number(second.lineIndex)
+        : window.lineIndexes[1],
+    });
+  }
+  return matches;
+}
+
+const JWT_LINE_WRAP_HEAD = /\beyJ[A-Za-z0-9_-]+(?:\.[A-Za-z0-9_-]+)*\s*$/;
+const JWT_LINE_WRAP_CONTINUE = /^[A-Za-z0-9_.-]{10,}(?:\s*$|\b)/;
+const JWT_COMPLETE = /^eyJ[A-Za-z0-9_-]+\.[A-Za-z0-9_-]+\.[A-Za-z0-9_-]+$/;
+
+/**
+ * Cross-line JWTs (`eyJ…`). Line joining is decided only by buildCrossLineWindows;
+ * this function applies the JWT wrap domain rules on those windows and returns one
+ * match per line fragment so both halves get their own redaction rect.
+ */
+export function findJwtMatchesFromLines(lines) {
+  const list = Array.isArray(lines) ? lines : [];
+  const matches = [];
+  for (const window of buildCrossLineWindows(list, { maxLines: 2 })) {
+    if (window.lines.length < 2) continue;
+    const first = window.lines[0];
+    const second = window.lines[1];
+    const index = window.lineIndexes[0];
+    const firstText = String(first?.text || "");
+    const secondText = String(second?.text || "");
+    if (!firstText || !secondText) continue;
+    // Already a complete same-line JWT — skip wrap.
+    if (extractApiTokenCandidates(firstText).length) continue;
+
+    const head = firstText.match(JWT_LINE_WRAP_HEAD);
+    if (!head) continue;
+    const prefix = head[0].trim();
+    if (!prefix) continue;
+
+    const contMatch = secondText.match(JWT_LINE_WRAP_CONTINUE);
+    if (!contMatch) continue;
+    const continuation = contMatch[0].trim();
+    // Continuation must be token-like (no multi-word prose).
+    if (!continuation || /\s/.test(continuation)) continue;
+    const text = `${prefix}${continuation}`;
+    if (!JWT_COMPLETE.test(text)) continue;
+
+    const firstWords = Array.isArray(first?.words) ? first.words : [];
+    const secondWords = Array.isArray(second?.words) ? second.words : [];
+    matches.push({
+      text,
+      span: prefix,
+      boxText: prefix,
       words: firstWords,
       confidence: Number(first?.confidence) || 90,
       lineIndex: Number.isFinite(Number(first?.lineIndex)) ? Number(first.lineIndex) : index,

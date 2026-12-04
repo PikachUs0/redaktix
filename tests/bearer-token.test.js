@@ -13,6 +13,7 @@ import {
   detectionsForAutomaticRedaction,
   extractBearerTokenMatches,
   findBearerTokenMatchesFromLines,
+  findJwtMatchesFromLines,
 } from "../src/js/sensitive-detectors.js";
 import { detectStructuredDataFromLines } from "../src/js/structured-lines.js";
 
@@ -139,5 +140,40 @@ describe("Bearer / Authorization header detector", () => {
       linesById: new Map([[line0.id, line0], [line1.id, line1]]),
     });
     assert.equal(detections.filter((item) => item.type === "bearer_token").length, 0);
+  });
+});
+
+describe("wrapped JWT detector", () => {
+  it("joins a JWT that wraps to the next line and redacts both halves", () => {
+    const head = "eyJhbGciOiJIUzI1NiJ9.eyJzdWIiOiIx";
+    const tail = "In0.dBjftJeZ4CVPmB92K27uhbUJU1p1r_wW1gFWFOEjXk";
+    const line0 = lineFromTokens("j0", 10, [head], 0);
+    const line1 = lineFromTokens("j1", 28, [tail], 1);
+
+    const matches = findJwtMatchesFromLines([line0, line1]);
+    assert.ok(matches.length >= 2, "expected one match fragment per wrapped line");
+    const lineIndexes = new Set(matches.map((item) => item.lineIndex));
+    assert.ok(lineIndexes.has(0) && lineIndexes.has(1));
+
+    const detections = detectStructuredDataFromLines([line0, line1], {
+      profileId: "global",
+      imageSize: { width: 800, height: 60 },
+      linesById: new Map([[line0.id, line0], [line1.id, line1]]),
+    });
+    const tokens = detections.filter((item) => item.type === "api_token");
+    assert.ok(tokens.length >= 2, "one detection/rect per wrapped line");
+    assert.ok(tokens.some((item) => item.text === `${head}${tail}`));
+    assert.equal(detectionsForAutomaticRedaction(tokens).length, tokens.length);
+
+    const rects = blackoutDetections(tokens, 800, 60);
+    const yBands = new Set(rects.map((rect) => Math.round(rect.y)));
+    assert.ok(yBands.size >= 2, `expected distinct line rects, got ys=${[...yBands]}`);
+    assert.ok(rects.every((rect) => rect.height < 20), "each rect should be single-line tall");
+  });
+
+  it("does not join an eyJ fragment with ordinary prose", () => {
+    const line0 = lineFromTokens("n0", 10, ["eyJhbGciOiJIUzI1NiJ9.eyJzdWIiOiIx"], 0);
+    const line1 = lineFromTokens("n1", 28, ["Please", "submit", "the", "form", "today"], 1);
+    assert.deepEqual(findJwtMatchesFromLines([line0, line1]), []);
   });
 });

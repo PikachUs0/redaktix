@@ -6,6 +6,7 @@ import {
   detectIPv4,
   detectIPv6,
   detectVkn,
+  extractCreditCardCandidates,
   extractIbanCandidates,
   mergeGroupedOcrWords,
   mergeIpv6OcrWords,
@@ -19,11 +20,37 @@ import {
   extractPhoneMatchesFromOcrWords,
   findTcknMatches,
   isValidTckn,
+  padBoundingBox,
   passesLuhn,
 } from "../src/js/sensitive-detectors.js";
+import { detectStructuredDataFromLines } from "../src/js/structured-lines.js";
 
 function texts(detections) {
   return detections.map((detection) => detection.text);
+}
+
+function textLine(id, y, tokens, lineIndex = 0) {
+  let x = 10;
+  const words = tokens.map((token, wordIndex) => {
+    const width = Math.max(12, token.length * 8);
+    const word = {
+      text: token,
+      confidence: 94,
+      bbox: { x0: x, y0: y, x1: x + width, y1: y + 14, x, y, width, height: 14 },
+      lineIndex,
+      wordIndex,
+    };
+    x += width + 5;
+    return word;
+  });
+  return {
+    id,
+    text: tokens.join(" "),
+    confidence: 94,
+    bbox: { x0: 10, y0: y, x1: x, y1: y + 14, x: 10, y, width: x - 10, height: 14 },
+    words,
+    lineIndex,
+  };
 }
 
 describe("email", () => {
@@ -53,6 +80,27 @@ describe("ipv4", () => {
   it("rejects octets above 255", () => {
     assert.deepEqual(texts(detectIPv4("999.168.1.1")), []);
     assert.deepEqual(texts(detectIPv4("256.0.0.1")), []);
+  });
+
+  it("does not flag software version strings as IPv4 addresses", () => {
+    assert.deepEqual(texts(detectIPv4("v2.14.88.3")), []);
+    assert.deepEqual(texts(detectIPv4("v.2.14.88.3")), []);
+    assert.deepEqual(texts(detectIPv4("version 4.10.22.9")), []);
+    assert.deepEqual(texts(detectIPv4("Upgraded to version 4.10.22.9 today")), []);
+  });
+
+  it("still flags a real address that follows a word", () => {
+    assert.deepEqual(texts(detectIPv4("host 192.168.1.10")), ["192.168.1.10"]);
+  });
+
+  it("does not flag version strings through the structured-lines scan", () => {
+    const line = textLine("v0", 10, ["Firmware", "v2.14.88.3", "released"]);
+    const detections = detectStructuredDataFromLines([line], {
+      profileId: "global",
+      imageSize: { width: 800, height: 40 },
+      linesById: new Map([[line.id, line]]),
+    });
+    assert.deepEqual(texts(detections.filter((item) => item.type === "ipv4")), []);
   });
 });
 
@@ -218,6 +266,46 @@ describe("credit card", () => {
     assert.equal(passesLuhn("8888888888888888"), true);
     assert.deepEqual(texts(detectCreditCard("0000 0000 0000 0000")), []);
     assert.deepEqual(texts(detectCreditCard("8888 8888 8888 8888")), []);
+  });
+
+  it("normalizes OCR lookalike glyphs before the Luhn check", () => {
+    assert.deepEqual(
+      extractCreditCardCandidates("S555 5555 5555 4444"),
+      ["S555 5555 5555 4444"]
+    );
+    assert.deepEqual(
+      extractCreditCardCandidates("s555 5555 5555 4444"),
+      ["s555 5555 5555 4444"]
+    );
+    assert.deepEqual(
+      extractCreditCardCandidates("4I11 1111 1111 1111"),
+      ["4I11 1111 1111 1111"]
+    );
+    assert.deepEqual(
+      extractCreditCardCandidates("37B2 8224 6310 005"),
+      ["37B2 8224 6310 005"]
+    );
+  });
+});
+
+describe("redaction box padding", () => {
+  const box = {
+    x0: 10, y0: 20, x1: 110, y1: 34,
+    x: 10, y: 20, width: 100, height: 14, w: 100, h: 14,
+  };
+
+  it("keeps horizontal padding but caps vertical growth at 2px", () => {
+    const padded = padBoundingBox(box, 6);
+    assert.equal(padded.x0, 4);
+    assert.equal(padded.x1, 116);
+    assert.equal(padded.y0, 18);
+    assert.equal(padded.y1, 36);
+    assert.equal(padded.height, 18);
+  });
+
+  it("returns the box unchanged for zero padding or a missing box", () => {
+    assert.equal(padBoundingBox(box, 0), box);
+    assert.equal(padBoundingBox(null, 4), null);
   });
 });
 

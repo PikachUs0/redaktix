@@ -90,6 +90,7 @@ import {
   extractSsnCandidates,
   extractRoutingNumberCandidates,
   extractEinCandidates,
+  isVersionPrefixedIpv4,
   buildDetectionReview,
   detectionsForAutomaticRedaction,
   cloneDetectionForHistory,
@@ -7242,11 +7243,15 @@ document.addEventListener("DOMContentLoaded", () => {
       .replace(/[·•]/g, ".")
       .replace(/(\d)\s*\.\s*(\d)/g, "$1.$2");
 
-    const matches = normalized.match(
+    const matches = [];
+    for (const found of normalized.matchAll(
       /(?<!\d)(?:(?:25[0-5]|2[0-4][0-9]|[01]?[0-9][0-9]?)\.){3}(?:25[0-5]|2[0-4][0-9]|[01]?[0-9][0-9]?)(?::[0-9]{1,5})?(?!\d)/g
-    );
+    )) {
+      if (isVersionPrefixedIpv4(normalized, found.index)) continue;
+      matches.push(found[0]);
+    }
 
-    if (!matches) {
+    if (!matches.length) {
       return [];
     }
 

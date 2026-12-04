@@ -16,6 +16,7 @@ import {
   extractEinCandidates,
   findAwsSecretRowMatches,
   findBearerTokenMatchesFromLines,
+  findJwtMatchesFromLines,
   findSeedPhraseMatchesFromLines,
   extractIpv6Candidates,
   extractLocationCandidates,
@@ -26,6 +27,7 @@ import {
   findPrivateKeyMatchesFromLines,
   findTcknMatches,
   ibanReviewHints,
+  isVersionPrefixedIpv4,
   matchCustomRules,
   normalizeBox,
   padBoundingBox,
@@ -69,10 +71,14 @@ export function extractIpv4Candidates(value) {
     .trim()
     .replace(/[·•]/g, ".")
     .replace(/(\d)\s*\.\s*(\d)/g, "$1.$2");
-  const matches = normalized.match(
+  const matches = [];
+  for (const found of normalized.matchAll(
     /(?<!\d)(?:(?:25[0-5]|2[0-4][0-9]|[01]?[0-9][0-9]?)\.){3}(?:25[0-5]|2[0-4][0-9]|[01]?[0-9][0-9]?)(?::[0-9]{1,5})?(?!\d)/g
-  );
-  if (!matches) return [];
+  )) {
+    if (isVersionPrefixedIpv4(normalized, found.index)) continue;
+    matches.push(found[0]);
+  }
+  if (!matches.length) return [];
   return [...new Set(matches)].filter((match) => {
     const [ipAddress, port] = match.split(":");
     if (!/^(?:\d{1,3}\.){3}\d{1,3}$/.test(ipAddress)) return false;
@@ -385,6 +391,20 @@ export function detectStructuredDataFromLines(lines, deps = {}) {
       boxText: match.boxText || match.span || match.text,
     }, { imageSize, linesById });
     if (detection) detections.push(detection);
+  }
+
+  for (const match of findJwtMatchesFromLines(lines)) {
+    const source = {
+      words: match.words,
+      confidence: match.confidence,
+      lineIndex: match.lineIndex,
+    };
+    const detection = createDetection(source, "api_token", "Possible API token", match.text, {
+      boxText: match.boxText || match.span || match.text,
+    }, { imageSize, linesById });
+    if (detection && !detections.some((item) => item.id === detection.id)) {
+      detections.push(detection);
+    }
   }
 
   for (const match of findAwsSecretRowMatches(lines)) {

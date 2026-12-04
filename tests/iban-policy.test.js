@@ -4,6 +4,7 @@ import {
   IBAN_CHECKSUM_FAILED_WARNING,
   buildDetectionReview,
   detectionsForAutomaticRedaction,
+  extractIbanCandidates,
   ibanReviewHints,
   isValidIban,
 } from "../src/js/sensitive-detectors.js";
@@ -81,6 +82,30 @@ describe("IBAN checksum policy", () => {
     assert.equal(hints.text, "DE89370400440532013000");
     assert.equal(hints.ibanChecksumValid, true);
     assert.equal(hints.ocrCorrected, true);
+  });
+
+  it("accepts a tight IBAN: label and repairs OCR glyphs without a leading space", () => {
+    assert.deepEqual(
+      extractIbanCandidates("IBAN:DE89370400440532013000"),
+      ["DE89370400440532013000"]
+    );
+    assert.deepEqual(
+      extractIbanCandidates("IBAN:DE89370400440532O13000"),
+      ["DE89370400440532O13000"]
+    );
+    const hints = ibanReviewHints(
+      "DE89370400440532O13000",
+      "IBAN:DE89370400440532O13000"
+    );
+    assert.equal(hints.text, "DE89370400440532013000");
+    assert.equal(hints.ibanChecksumValid, true);
+    const review = buildDetectionReview({
+      type: "custom_rule",
+      text: hints.text,
+      confidence: 90,
+      ibanChecksumValid: true,
+    });
+    assert.equal(review.needsReview, undefined);
   });
 
   it("auto-applies the wide-gap TR fixture via structured lines", () => {

@@ -9,6 +9,7 @@ import { fileURLToPath } from "node:url";
 import {
   findBearerTokenMatchesFromLines,
   findCrossLineIbanMatches,
+  findJwtMatchesFromLines,
   findSeedPhraseMatchesFromLines,
 } from "../src/js/sensitive-detectors.js";
 
@@ -102,5 +103,27 @@ describe("cross-line joining lives only in cross-line.js", () => {
     });
     const second = line("8413 26", { y0: 90, lineIndex: 1, x0: 30 });
     assert.deepEqual(findCrossLineIbanMatches([first, second]), []);
+  });
+
+  it("jwt finder uses buildCrossLineWindows and has no local join geometry", () => {
+    const src = extractFunctionSource("findJwtMatchesFromLines");
+    assert.match(src, /buildCrossLineWindows\s*\(/);
+    assert.doesNotMatch(src, /1\.5\s*\*|leftAlign|maxGap|isPlausibleLineWrap/);
+    assert.doesNotMatch(src, /for\s*\(\s*let\s+index\s*=\s*0;\s*index\s*<\s*list\.length\s*-\s*1/);
+
+    const first = line("eyJhbGciOiJIUzI1NiJ9.eyJzdWIiOiIx", { y0: 10, lineIndex: 0 });
+    const second = line("In0.dBjftJeZ4CVPmB92K27uhbUJU1p1r_wW1gFWFOEjXk", { y0: 28, lineIndex: 1 });
+    const matches = findJwtMatchesFromLines([first, second]);
+    assert.ok(matches.length >= 2, "expected one match fragment per wrapped line");
+    const lineIndexes = new Set(matches.map((item) => item.lineIndex));
+    assert.ok(lineIndexes.has(0) && lineIndexes.has(1));
+    assert.ok(
+      matches.every((item) =>
+        String(item.text).includes("In0.dBjftJeZ4CVPmB92K27uhbUJU1p1r_wW1gFWFOEjXk")
+      )
+    );
+
+    const prose = line("Please submit the form today", { y0: 28, lineIndex: 1 });
+    assert.deepEqual(findJwtMatchesFromLines([first, prose]), []);
   });
 });

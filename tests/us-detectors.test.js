@@ -82,6 +82,16 @@ describe("US SSN detector", () => {
     assert.equal(Boolean(labeled[0].review?.needsReview), false);
     assert.equal(detectionsForAutomaticRedaction(labeled).length, 1);
   });
+
+  it("normalizes OCR lookalike glyphs before the SSN rules", () => {
+    assert.equal(isValidSsn("l23-45-6789"), true);
+    assert.equal(isValidSsn("123-45-678O"), true);
+    assert.deepEqual(extractSsnCandidates("SSN:l23-45-678O"), ["l23-45-678O"]);
+  });
+
+  it("accepts a tight SSN: label with no leading space", () => {
+    assert.deepEqual(extractSsnCandidates("SSN:412-34-5678"), ["412-34-5678"]);
+  });
 });
 
 describe("US ABA routing number detector", () => {
@@ -125,6 +135,24 @@ describe("US ABA routing number detector", () => {
       assert.equal(isValidAbaRoutingNumber(routing), false, routing);
       assert.notEqual(weighted(routing) % 10, 0, routing);
     }
+  });
+
+  it("drops checksum-valid routing numbers without routing context", () => {
+    assert.deepEqual(extractRoutingNumberCandidates(VALID_ROUTING), []);
+    assert.deepEqual(detectRoutingNumber(VALID_ROUTING), []);
+    assert.deepEqual(extractRoutingNumberCandidates("INV-883920114"), []);
+    assert.deepEqual(extractRoutingNumberCandidates("021000022"), []);
+  });
+
+  it("keeps a checksum-valid routing number only with routing context", () => {
+    assert.deepEqual(extractRoutingNumberCandidates(`Routing (ABA): ${VALID_ROUTING}`), [VALID_ROUTING]);
+    assert.deepEqual(extractRoutingNumberCandidates(`Routing:${VALID_ROUTING}`), [VALID_ROUTING]);
+  });
+
+  it("normalizes OCR lookalike glyphs before the ABA checksum", () => {
+    const glyph = "O21OOOO21";
+    assert.equal(isValidAbaRoutingNumber(glyph), true);
+    assert.deepEqual(extractRoutingNumberCandidates(`Routing (ABA): ${glyph}`), [glyph]);
   });
 });
 
@@ -204,5 +232,10 @@ describe("US EIN detector", () => {
     assert.equal(detections[0].text, "12-3456789");
     assert.deepEqual(detectionsForAutomaticRedaction(detections).map((item) => item.text), ["12-3456789"]);
     assert.equal(buildDetectionReview({ type: "ein", text: "12-3456789" }).validation, "pattern");
+  });
+
+  it("normalizes OCR glyphs and accepts a tight EIN: label", () => {
+    assert.equal(isValidEin("12-345678O"), true);
+    assert.deepEqual(extractEinCandidates("EIN:12-345678O"), ["12-345678O"]);
   });
 });
