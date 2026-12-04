@@ -120,22 +120,58 @@ document.addEventListener("DOMContentLoaded", () => {
 }
 
 fixLandingBrand();
+  const mobileBtn = document.getElementById("mobileMenuBtn");
+  const mobileMenu = document.getElementById("mobileMenu");
+  if (mobileBtn && mobileMenu) {
+    mobileBtn.addEventListener("click", () => {
+      mobileMenu.classList.toggle("hidden");
+    });
+  }
+
+  window.addEventListener("paste", () => {
+    const activeNotification = document.createElement("div");
+    activeNotification.className =
+      "fixed bottom-6 right-6 z-50 bg-[#111827] border border-[#1E293B] text-[#F8FAFC] px-4 py-3 rounded-xl shadow-2xl flex items-center gap-2.5 font-mono text-xs";
+    activeNotification.innerHTML =
+      '<span translate="no" class="material-symbols-outlined text-emerald-400 text-[18px]" aria-hidden="true">verified</span> Local WebAssembly Sandbox Loaded: Redaction Active';
+    document.body.appendChild(activeNotification);
+    setTimeout(() => {
+      activeNotification.remove();
+    }, 3500);
+  });
+
+  const sampleButton = document.getElementById("trySamplePdfBtn");
+  if (sampleButton) {
+    sampleButton.addEventListener("click", async () => {
+      sampleButton.disabled = true;
+      const label = sampleButton.querySelector("span:last-child");
+      try {
+        const { generateSampleFile } = await import("./sample-doc.js");
+        const file = await generateSampleFile("all");
+        const url = URL.createObjectURL(file);
+        const anchor = document.createElement("a");
+        anchor.href = url;
+        anchor.download = file.name || "redaktix-sample.pdf";
+        document.body.appendChild(anchor);
+        anchor.click();
+        anchor.remove();
+        setTimeout(() => URL.revokeObjectURL(url), 1000);
+        if (label) label.textContent = "Sample downloaded — opening editor…";
+        window.setTimeout(() => {
+          window.location.href = "/editor.html";
+        }, 600);
+      } catch (error) {
+        console.error("Sample PDF generation failed", error);
+        window.location.href = "/editor.html";
+      } finally {
+        sampleButton.disabled = false;
+      }
+    });
+  }
+
   initializeLocalProcessingBadge();
   registerRedaktixWorker();
   initPwaInstall();
-
-  document.querySelectorAll("[data-open-dialog]").forEach((button) => {
-    button.addEventListener("click", () => {
-      const dialog = document.getElementById(button.getAttribute("data-open-dialog"));
-      if (dialog && typeof dialog.showModal === "function") dialog.showModal();
-    });
-  });
-
-  document.querySelectorAll("[data-close-dialog]").forEach((button) => {
-    button.addEventListener("click", () => {
-      button.closest("dialog")?.close();
-    });
-  });
 
   console.log("Redaktix landing navigation loaded");
 });

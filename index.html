@@ -57,6 +57,7 @@
           "name": "Pro Lifetime License",
           "price": "24",
           "priceCurrency": "USD",
+          "description": "One-time license, not a subscription. Unlocks batch multi-file processing, full Excel/CSV export (Excel, QuickBooks, Xero, Wave), and a priority local OCR queue.",
           "availability": "https://schema.org/InStock"
         }
       ]
@@ -109,10 +110,10 @@
         },
         {
           "@type": "Question",
-          "name": "Can teams create automatic privacy rules?",
+          "name": "What does the Pro license include?",
           "acceptedAnswer": {
             "@type": "Answer",
-            "text": "Yes, on the Team plan you can define organizational presets: automatically mandate blackout for all Stripe keys, mask company-specific email domains, or require confirmation before downloading any image containing unmasked IP addresses."
+            "text": "Redaktix Pro is a one-time $24 license, not a subscription. It unlocks batch multi-file processing, full Excel/CSV export from the bank statement converter (Excel, QuickBooks, Xero, and Wave), and a priority local OCR queue. Single-file redaction, local-only processing, and manual redaction boxes stay free."
           }
         },
         {
@@ -157,16 +158,17 @@
       </div>
       <!-- Center Navigation Links -->
       <nav class="hidden lg:flex items-center gap-8 text-sm font-medium">
-        <a class="text-[#94A3B8] hover:text-[#F8FAFC] transition-colors" data-path="product" href="/editor.html#product"
+        <a class="text-[#94A3B8] hover:text-[#F8FAFC] transition-colors" data-path="product" href="#product"
           data-i18n="nav.product">Product</a>
         <a class="text-[#94A3B8] hover:text-[#F8FAFC] transition-colors" data-path="how-it-works"
-          href="/editor.html#how-it-works" data-i18n="nav.how">How It Works</a>
+          href="#how-it-works" data-i18n="nav.how">How It Works</a>
         <a class="text-[#94A3B8] hover:text-[#F8FAFC] transition-colors" data-path="use-cases"
-          href="/editor.html#use-cases" data-i18n="nav.useCases">Use Cases</a>
+          href="#use-cases" data-i18n="nav.useCases">Use Cases</a>
         <a class="text-[#94A3B8] hover:text-[#F8FAFC] transition-colors" data-path="security"
-          href="/editor.html#security" data-i18n="nav.security">Security</a>
+          href="#security" data-i18n="nav.security">Security</a>
         <a class="text-[#94A3B8] hover:text-[#F8FAFC] transition-colors" data-i18n="nav.verify" data-path="verify"
           href="/verify/">Verify</a>
+        <a class="text-[#94A3B8] hover:text-[#F8FAFC] transition-colors" href="/tools/">All Tools</a>
         <a class="text-[#94A3B8] hover:text-[#F8FAFC] transition-colors" href="/bank-statement-to-excel.html">Bank
           Statement to Excel</a>
       </nav>
@@ -198,16 +200,17 @@
     </div>
     <!-- Mobile Dropdown Navigation -->
     <div class="hidden lg:hidden bg-[#0F172A] border-b border-[#1E293B] px-6 py-4 space-y-3" id="mobileMenu">
-      <a class="block text-sm text-[#94A3B8] hover:text-[#F8FAFC] py-1.5 font-medium" href="/editor.html#product"
+      <a class="block text-sm text-[#94A3B8] hover:text-[#F8FAFC] py-1.5 font-medium" href="#product"
         data-i18n="nav.product">Product</a>
-      <a class="block text-sm text-[#94A3B8] hover:text-[#F8FAFC] py-1.5 font-medium" href="/editor.html#how-it-works"
+      <a class="block text-sm text-[#94A3B8] hover:text-[#F8FAFC] py-1.5 font-medium" href="#how-it-works"
         data-i18n="nav.how">How It Works</a>
-      <a class="block text-sm text-[#94A3B8] hover:text-[#F8FAFC] py-1.5 font-medium" href="/editor.html#use-cases"
+      <a class="block text-sm text-[#94A3B8] hover:text-[#F8FAFC] py-1.5 font-medium" href="#use-cases"
         data-i18n="nav.useCases">Use Cases</a>
-      <a class="block text-sm text-[#94A3B8] hover:text-[#F8FAFC] py-1.5 font-medium" href="/editor.html#security"
+      <a class="block text-sm text-[#94A3B8] hover:text-[#F8FAFC] py-1.5 font-medium" href="#security"
         data-i18n="nav.security">Security</a>
       <a class="block text-sm text-[#94A3B8] hover:text-[#F8FAFC] py-1.5 font-medium" href="/verify/"
         data-i18n="nav.verify">Verify</a>
+      <a class="block text-sm text-[#94A3B8] hover:text-[#F8FAFC] py-1.5 font-medium" href="/tools/">All Tools</a>
       <a class="block text-sm text-[#94A3B8] hover:text-[#F8FAFC] py-1.5 font-medium"
         href="/bank-statement-to-excel.html">Bank Statement to Excel</a>
       <div class="pt-3 border-t border-[#1E293B]">
@@ -248,8 +251,8 @@
               <!-- Paragraph -->
               <p class="text-base sm:text-lg text-[#94A3B8] max-w-xl leading-relaxed" data-i18n="hero.subtitle">
                 Drop a screenshot or a PDF, detect private information, and hide it before sharing. Redaktix is a local
-                document and financial privacy suite: PDFs, PNGs, JPGs, and WebP files are read and redacted in your
-                browser with mathematical privacy isolation.
+                document and financial privacy suite: PDFs, PNGs, JPGs, and WebP files are read and redacted entirely
+                in browser memory, with zero server uploads.
               </p>
               <!-- CTAs -->
               <div class="flex flex-wrap items-center gap-4 pt-2 w-full sm:w-auto">
@@ -464,6 +467,12 @@
                   <span translate="no" class="material-symbols-outlined text-[18px]" aria-hidden="true">add_photo_alternate</span>
                   <span data-i18n="drop.choose">Choose a file</span>
                 </a>
+                <button type="button" id="trySamplePdfBtn"
+                  class="px-6 py-3 bg-[#172033] hover:bg-[#1E293B] text-[#F8FAFC] border border-[#1E293B] rounded-xl font-medium transition-colors flex items-center gap-2"
+                  title="Downloads a sample PDF and opens the editor">
+                  <span translate="no" class="material-symbols-outlined text-[18px] text-blue-400" aria-hidden="true">description</span>
+                  <span>Try with Sample PDF</span>
+                </button>
                 <div
                   class="px-4 py-2.5 bg-[#172033] border border-[#1E293B] text-[#F8FAFC] rounded-xl font-mono text-xs flex items-center gap-2">
                   <span translate="no" class="material-symbols-outlined text-[16px] text-[#94A3B8]" aria-hidden="true">keyboard</span>
@@ -494,7 +503,7 @@
               Your screenshots never leave your device.
             </h2>
             <p class="text-base text-[#94A3B8] mt-2" data-i18n="trust.subtitle">
-              Cryptographically sandboxed client-side architecture verified by design.
+              100% browser memory processing, zero server uploads.
             </p>
           </div>
           <!-- 4-Column Card Grid -->
@@ -782,8 +791,8 @@
               <div>
                 <h3 class="font-geist text-base font-semibold text-[#F8FAFC]" data-i18n="detect.email">Email addresses
                 </h3>
-                <span class="font-mono text-[11px] text-emerald-400 font-medium" data-i18n="detect.emailMeta">99.8%
-                  precision</span>
+                <span class="font-mono text-[11px] text-emerald-400 font-medium" data-i18n="detect.emailMeta">Pattern
+                  detection</span>
               </div>
             </div>
             <!-- 2 -->
@@ -902,8 +911,7 @@
                   <span class="font-mono text-xs text-[#F8FAFC]">Stripe Secret Key</span>
                 </div>
                 <span
-                  class="font-mono text-[11px] text-orange-300 bg-orange-950/60 border border-orange-500/30 px-2 py-0.5 rounded font-semibold">99.4%
-                  confidence</span>
+                  class="font-mono text-[11px] text-orange-300 bg-orange-950/60 border border-orange-500/30 px-2 py-0.5 rounded font-semibold">Detected</span>
               </div>
               <div class="p-3.5 bg-[#111827] border border-[#1E293B] rounded-xl flex items-center justify-between">
                 <div class="flex items-center gap-3">
@@ -912,8 +920,7 @@
                   <span class="font-mono text-xs text-[#F8FAFC]">Corporate Email Domain</span>
                 </div>
                 <span
-                  class="font-mono text-[11px] text-emerald-300 bg-emerald-950/60 border border-emerald-500/30 px-2 py-0.5 rounded font-semibold">98.1%
-                  confidence</span>
+                  class="font-mono text-[11px] text-emerald-300 bg-emerald-950/60 border border-emerald-500/30 px-2 py-0.5 rounded font-semibold">Detected</span>
               </div>
               <div class="p-3.5 bg-[#111827] border border-[#1E293B] rounded-xl flex items-center justify-between">
                 <div class="flex items-center gap-3">
@@ -922,8 +929,7 @@
                   <span class="font-mono text-xs text-[#F8FAFC]">Internal RFC1918 IP</span>
                 </div>
                 <span
-                  class="font-mono text-[11px] text-blue-300 bg-blue-950/60 border border-blue-500/30 px-2 py-0.5 rounded font-semibold">99.9%
-                  confidence</span>
+                  class="font-mono text-[11px] text-blue-300 bg-blue-950/60 border border-blue-500/30 px-2 py-0.5 rounded font-semibold">Detected</span>
               </div>
             </div>
           </div>
@@ -1139,9 +1145,8 @@
             <!-- 12 -->
             <div
               class="bg-[#111827] border border-[#1E293B] hover:border-[#334155] p-4 rounded-2xl flex items-center gap-3.5 transition-colors">
-              <span translate="no" class="material-symbols-outlined text-orange-400 text-[22px]" aria-hidden="true">extension</span>
-              <span class="text-sm text-[#F8FAFC] font-medium" data-i18n="suite.extension">Extension (Coming
-                soon)</span>
+              <span translate="no" class="material-symbols-outlined text-orange-400 text-[22px]" aria-hidden="true">layers</span>
+              <span class="text-sm text-[#F8FAFC] font-medium" data-i18n="suite.batch">Batch multi-file redaction</span>
             </div>
           </div>
         </div>
@@ -1219,7 +1224,89 @@
           </div>
         </div>
       </section>
-      <!-- ==================== SECTION 11: FAQ SECTION ==================== -->
+      <!-- ==================== SECTION 11: PRICING ==================== -->
+      <section class="py-16 lg:py-24 bg-[#0B0F19] border-t border-[#1E293B]" id="pricing">
+        <div class="max-w-[76rem] mx-auto px-4 md:px-8">
+          <div class="max-w-2xl mx-auto text-center mb-12">
+            <span class="text-xs font-mono uppercase tracking-widest text-blue-400 font-semibold">Pricing</span>
+            <h2 class="font-geist text-3xl md:text-4xl text-[#F8FAFC] font-semibold tracking-tight mt-2">
+              Free for single files. One-time license for Pro workflows.
+            </h2>
+            <p class="text-base sm:text-lg text-[#94A3B8] mt-3">
+              No subscription and no per-seat billing. Pro is a one-time $24 license.
+            </p>
+          </div>
+          <div class="grid grid-cols-1 md:grid-cols-2 gap-6 max-w-4xl mx-auto">
+            <!-- Free plan -->
+            <div class="bg-[#111827] border border-[#1E293B] rounded-2xl p-8 flex flex-col gap-5">
+              <div>
+                <h3 class="font-geist text-xl font-semibold text-[#F8FAFC]">Free</h3>
+                <p class="text-sm text-[#94A3B8] mt-1">Everything needed to redact a single document.</p>
+              </div>
+              <div class="font-geist text-4xl font-bold text-[#F8FAFC]">$0</div>
+              <ul class="flex flex-col gap-2.5 text-sm text-[#94A3B8]">
+                <li class="flex items-start gap-2">
+                  <span translate="no" class="material-symbols-outlined text-[18px] text-emerald-400" aria-hidden="true">check_circle</span>
+                  Unlimited single-file PDF and image redaction
+                </li>
+                <li class="flex items-start gap-2">
+                  <span translate="no" class="material-symbols-outlined text-[18px] text-emerald-400" aria-hidden="true">check_circle</span>
+                  Local OCR detection and manual redaction boxes
+                </li>
+                <li class="flex items-start gap-2">
+                  <span translate="no" class="material-symbols-outlined text-[18px] text-emerald-400" aria-hidden="true">check_circle</span>
+                  Blackout, blur, and pixelation with flattened export
+                </li>
+                <li class="flex items-start gap-2">
+                  <span translate="no" class="material-symbols-outlined text-[18px] text-emerald-400" aria-hidden="true">check_circle</span>
+                  100% browser-only processing with zero uploads
+                </li>
+              </ul>
+              <a class="mt-auto inline-flex items-center justify-center px-6 py-3 bg-[#172033] hover:bg-[#1E293B] text-[#F8FAFC] border border-[#1E293B] rounded-xl font-medium transition-colors"
+                href="/editor.html">Start free</a>
+            </div>
+            <!-- Pro plan -->
+            <div class="relative bg-[#111827] border border-blue-500/40 rounded-2xl p-8 flex flex-col gap-5 shadow-lg shadow-blue-600/10">
+              <div
+                class="absolute top-6 right-6 font-mono text-[11px] px-2 py-0.5 rounded-full bg-blue-950/70 border border-blue-500/40 text-blue-300 font-semibold">
+                ONE-TIME</div>
+              <div>
+                <h3 class="font-geist text-xl font-semibold text-[#F8FAFC]">Pro Lifetime License</h3>
+                <p class="text-sm text-[#94A3B8] mt-1">Batch workflows and spreadsheet exports. Pay once, keep it.</p>
+              </div>
+              <div class="flex items-baseline gap-2">
+                <span class="font-geist text-4xl font-bold text-[#F8FAFC]">$24</span>
+                <span class="text-sm text-[#94A3B8]">one-time · not a subscription</span>
+              </div>
+              <ul class="flex flex-col gap-2.5 text-sm text-[#94A3B8]">
+                <li class="flex items-start gap-2">
+                  <span translate="no" class="material-symbols-outlined text-[18px] text-emerald-400" aria-hidden="true">check_circle</span>
+                  Batch multi-file processing
+                </li>
+                <li class="flex items-start gap-2">
+                  <span translate="no" class="material-symbols-outlined text-[18px] text-emerald-400" aria-hidden="true">check_circle</span>
+                  Full Excel/CSV export (Excel, QuickBooks, Xero, Wave)
+                </li>
+                <li class="flex items-start gap-2">
+                  <span translate="no" class="material-symbols-outlined text-[18px] text-emerald-400" aria-hidden="true">check_circle</span>
+                  Priority local OCR queue
+                </li>
+                <li class="flex items-start gap-2">
+                  <span translate="no" class="material-symbols-outlined text-[18px] text-emerald-400" aria-hidden="true">check_circle</span>
+                  All future updates included
+                </li>
+              </ul>
+              <a class="mt-auto inline-flex items-center justify-center gap-2 px-6 py-3 bg-blue-600 hover:bg-blue-500 text-white rounded-xl font-medium shadow-md shadow-blue-600/20 transition-colors"
+                href="mailto:support@redaktix.com?subject=Redaktix%20Pro%20license%20(%2424%20one-time)">
+                <span translate="no" class="material-symbols-outlined text-[18px]" aria-hidden="true">shopping_cart</span>
+                Get Pro — $24
+              </a>
+              <p class="text-xs text-[#94A3B8] text-center">Billed once. Licenses and invoices handled over email at support@redaktix.com.</p>
+            </div>
+          </div>
+        </div>
+      </section>
+      <!-- ==================== SECTION 12: FAQ SECTION ==================== -->
       <section class="py-16 lg:py-24 bg-[#0B0F19] border-t border-[#1E293B]">
         <div class="max-w-[76rem] mx-auto px-4 md:px-8">
           <div class="max-w-2xl mx-auto text-center mb-16">
@@ -1230,7 +1317,7 @@
               Frequently Asked Questions
             </h2>
             <p class="text-base sm:text-lg text-[#94A3B8] mt-3" data-i18n="faq.subtitle">
-              Everything you need to know about our cryptographic browser-first approach.
+              Everything you need to know about our browser-first, local-processing approach.
             </p>
           </div>
           <!-- FAQ Accordion Cards -->
@@ -1315,15 +1402,15 @@
             <details class="group bg-[#111827] border border-[#1E293B] rounded-2xl shadow-sm overflow-hidden">
               <summary
                 class="flex items-center justify-between p-6 cursor-pointer list-none font-geist text-base font-semibold text-[#F8FAFC] select-none hover:text-blue-400 transition-colors">
-                <span data-i18n="faq.q6">Can teams create automatic privacy rules?</span>
+                <span data-i18n="faq.q6">What does the Pro license include?</span>
                 <span translate="no"
                   class="material-symbols-outlined text-[#94A3B8] group-open:rotate-180 transition-transform" aria-hidden="true">expand_more</span>
               </summary>
               <div class="px-6 pb-6 text-sm text-[#94A3B8] leading-relaxed border-t border-[#1E293B]/60 pt-4"
                 data-i18n="faq.a6">
-                Yes, on the Team plan you can define organizational presets: automatically mandate blackout for all
-                Stripe keys, mask company-specific email domains, or require confirmation before downloading any image
-                containing unmasked IP addresses.
+                Redaktix Pro is a one-time $24 license, not a subscription. It unlocks batch multi-file processing, full
+                Excel/CSV export from the bank statement converter (Excel, QuickBooks, Xero, and Wave), and a priority
+                local OCR queue. Single-file redaction, local-only processing, and manual redaction boxes stay free.
               </div>
             </details>
             <!-- Q7 -->
@@ -1416,8 +1503,14 @@
             data-i18n="nav.how">How It Works</a>
           <a class="text-[#94A3B8] hover:text-[#F8FAFC] transition-colors" data-path="use-cases" href="#use-cases"
             data-i18n="nav.useCases">Use Cases</a>
+          <a class="text-[#94A3B8] hover:text-[#F8FAFC] transition-colors" href="#pricing">Pricing</a>
+          <a class="text-[#94A3B8] hover:text-[#F8FAFC] transition-colors" href="/tools/">All Privacy Tools</a>
           <a class="text-[#94A3B8] hover:text-[#F8FAFC] transition-colors"
             href="/bank-statement-to-excel.html">Bank Statement to Excel</a>
+          <a class="text-[#94A3B8] hover:text-[#F8FAFC] transition-colors"
+            href="/tools/redact-bank-statement-pdf/">Redact a Bank Statement PDF</a>
+          <a class="text-[#94A3B8] hover:text-[#F8FAFC] transition-colors"
+            href="/tools/kvkk-uyumlu-pdf-karartma/">KVKK Uyumlu PDF Karartma</a>
         </div>
         <!-- Links: Trust & Legal -->
         <div class="lg:col-span-4 flex flex-col gap-3 text-sm">
@@ -1426,17 +1519,23 @@
           <a class="text-[#94A3B8] hover:text-[#F8FAFC] transition-colors" data-path="security" href="/security/"
             data-i18n="footer.security">Security Proof</a>
           <a class="text-[#94A3B8] hover:text-[#F8FAFC] transition-colors" data-i18n="footer.verify" data-path="verify" href="/verify/">Verify It Yourself</a>
-          <button class="text-left text-[#94A3B8] hover:text-[#F8FAFC] transition-colors" type="button"
-            data-open-dialog="privacyPolicyDialog" data-i18n="legal.privacy">Privacy Policy</button>
-          <button class="text-left text-[#94A3B8] hover:text-[#F8FAFC] transition-colors" type="button"
-            data-open-dialog="termsDialog" data-i18n="legal.terms">Terms of Service</button>
+          <a class="text-[#94A3B8] hover:text-[#F8FAFC] transition-colors" href="/privacy.html"
+            data-i18n="legal.privacy">Privacy Policy</a>
+          <a class="text-[#94A3B8] hover:text-[#F8FAFC] transition-colors" href="/terms.html"
+            data-i18n="legal.terms">Terms of Service</a>
+          <a class="text-[#94A3B8] hover:text-[#F8FAFC] transition-colors"
+            href="mailto:support@redaktix.com">support@redaktix.com</a>
         </div>
       </div>
       <!-- Popular redaction tool pages (internal linking hub) -->
       <section class="pt-10 pb-10" aria-labelledby="popularRedactionTools">
-        <h2 id="popularRedactionTools" class="text-xs font-mono uppercase tracking-wider text-[#F8FAFC] font-semibold mb-4">
-          Popular Redaction Tools
-        </h2>
+        <div class="flex items-center justify-between gap-4 mb-4">
+          <h2 id="popularRedactionTools"
+            class="text-xs font-mono uppercase tracking-wider text-[#F8FAFC] font-semibold">Popular Redaction Tools
+          </h2>
+          <a class="text-xs font-mono text-blue-400 hover:text-blue-300 transition-colors" href="/tools/">View all
+            tools →</a>
+        </div>
         <ul class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-x-8 gap-y-3 text-sm">
           <li><a class="text-[#94A3B8] hover:text-[#F8FAFC] transition-colors" href="/tools/hide-api-key/">Hide an API key
               in a screenshot</a></li>
@@ -1450,8 +1549,6 @@
               credit card number in a screenshot</a></li>
           <li><a class="text-[#94A3B8] hover:text-[#F8FAFC] transition-colors" href="/tools/hide-jwt-token/">Hide a JWT in
               a screenshot</a></li>
-          <li><a class="text-[#94A3B8] hover:text-[#F8FAFC] transition-colors" href="/tools/redact-ssn-pdf/">Redact SSN
-              from a PDF</a></li>
           <li><a class="text-[#94A3B8] hover:text-[#F8FAFC] transition-colors" href="/tools/redact-ssn-from-pdf/">Redact
               SSN from a PDF (local, flattened)</a></li>
           <li><a class="text-[#94A3B8] hover:text-[#F8FAFC] transition-colors"
@@ -1468,6 +1565,10 @@
               href="/tools/redact-ein-from-tax-documents/">Redact EIN from tax documents</a></li>
           <li><a class="text-[#94A3B8] hover:text-[#F8FAFC] transition-colors"
               href="/tools/gdpr-pdf-redaction-tool/">GDPR PDF redaction tool</a></li>
+          <li><a class="text-[#94A3B8] hover:text-[#F8FAFC] transition-colors"
+              href="/tools/redact-bank-statement-pdf/">Redact a bank statement PDF</a></li>
+          <li><a class="text-[#94A3B8] hover:text-[#F8FAFC] transition-colors"
+              href="/tools/kvkk-uyumlu-pdf-karartma/">KVKK uyumlu PDF karartma</a></li>
         </ul>
       </section>
       <div class="pt-8 flex flex-col sm:flex-row items-center justify-between gap-4 text-xs text-[#94A3B8]">
@@ -1481,43 +1582,7 @@
       </div>
     </div>
   </footer>
-  <dialog id="privacyPolicyDialog" class="legal-dialog">
-    <h2 data-i18n="legal.privacy">Privacy Policy</h2>
-    <p data-i18n="legal.privacyBody">Redaktix is 100% client-side and local-first. Screenshots, uploaded files, images,
-      and OCR text are processed inside your browser. They do not leave the tab, and they are not sent to a Redaktix
-      server or any other server.</p>
-    <p><span data-i18n="legal.verify">You can test this claim yourself:</span>
-      <a href="/verify/">run the verification tests</a>.</p>
-    <button type="button" data-close-dialog data-i18n="legal.close">Close</button>
-  </dialog>
-  <dialog id="termsDialog" class="legal-dialog">
-    <h2 data-i18n="legal.terms">Terms of Service</h2>
-    <p data-i18n="legal.termsBody">Redaktix provides automated redaction assistance. You are responsible for reviewing
-      the final redacted image and confirming that sensitive information is hidden before you share or export it.</p>
-    <button type="button" data-close-dialog data-i18n="legal.close">Close</button>
-  </dialog>
-  <!-- Interactive micro-feedback script -->
-  <script>
-    // Mobile Nav Toggle
-    const mobileBtn = document.getElementById('mobileMenuBtn');
-    const mobileMenu = document.getElementById('mobileMenu');
-    if (mobileBtn && mobileMenu) {
-      mobileBtn.addEventListener('click', () => {
-        mobileMenu.classList.toggle('hidden');
-      });
-    }
-
-    // Paste Listener Notification
-    window.addEventListener('paste', () => {
-      const activeNotification = document.createElement('div');
-      activeNotification.className = 'fixed bottom-6 right-6 z-50 bg-[#111827] border border-[#1E293B] text-[#F8FAFC] px-4 py-3 rounded-xl shadow-2xl flex items-center gap-2.5 font-mono text-xs';
-      activeNotification.innerHTML = '<span translate="no" class="material-symbols-outlined text-emerald-400 text-[18px]" aria-hidden="true">verified</span> Local WebAssembly Sandbox Loaded: Redaction Active';
-      document.body.appendChild(activeNotification);
-      setTimeout(() => {
-        activeNotification.remove();
-      }, 3500);
-    });
-  </script>
+  <!-- Landing interactions live in /src/js/landing.js (CSP: script-src 'self' blocks inline scripts). -->
 
   <script type="module" src="/src/js/theme.js"></script>
   <script type="module" src="/src/js/landing.js"></script>

@@ -9,9 +9,11 @@ export const TOOLS = Object.freeze([
     title: "Hide an API key in a screenshot",
     h1: "Hide an API key in a screenshot",
     keyword: "hide api key in screenshot",
+    metaDescription:
+      "Hide an API key in a screenshot without uploading it: Redaktix finds tokens and JWTs locally, you black them out, and the image never leaves the tab.",
     presetProfile: "global",
     activeDetectors: ["api_token"],
-    introText: "Paste a bug report or dashboard capture and Redaktix highlights API keys, JWTs, and high-entropy secrets on this device. It also catches card numbers, IBAN, TCKN and VKN. Ordinary log IDs stay out of the suggestion list. Nothing in the image is uploaded.",
+    introText: "Paste a bug report or dashboard capture and Redaktix highlights API keys, JWTs, and high-entropy secrets on this device. Ordinary log IDs stay out of the suggestion list. Nothing in the image is uploaded.",
     exampleCodeOrImage: "Authorization: sk_live_51H7xExampleSecret\nRequest id: req_2024_8841",
     faqList: [
       { question: "Does this page upload the screenshot?", answer: "No. OCR runs in WebAssembly in this browser. The image pixels are not placed in a network request body." },
@@ -25,9 +27,11 @@ export const TOOLS = Object.freeze([
     title: "Blur an email address in a screenshot",
     h1: "Blur an email address in a screenshot",
     keyword: "blur email in screenshot",
+    metaDescription:
+      "Blur an email address in a screenshot locally. Redaktix detects addresses, lets you blur or black them out, and keeps the customer image in your browser.",
     presetProfile: "global",
     activeDetectors: ["email"],
-    introText: "Drop a customer thread or admin panel and Redaktix looks for email addresses in the recognized text. It also catches card numbers, IBAN, TCKN and VKN. You review each suggestion, then blur or black it out before you copy the image. The file stays in this tab.",
+    introText: "Drop a customer thread or admin panel and Redaktix looks for email addresses in the recognized text. You review each suggestion, then blur or black it out before you copy the image. The file stays in this tab.",
     exampleCodeOrImage: "From: ada@example.com\nTicket: Please reset the staging login",
     faqList: [
       { question: "Can I blur instead of using a black bar?", answer: "Yes. Choose Blur in the editor, then use Redact on the email suggestion. The default tool is a black bar." },
@@ -41,9 +45,11 @@ export const TOOLS = Object.freeze([
     title: "Redact a phone number in a screenshot",
     h1: "Redact a phone number in a screenshot",
     keyword: "redact phone number screenshot",
+    metaDescription:
+      "Redact a phone number in a screenshot on your device. Detect mobile and landline numbers, confirm each box, and export a clean image without any upload.",
     presetProfile: "global",
     activeDetectors: ["phone"],
-    introText: "Use this page for support captures that show a mobile or landline number. Redaktix reads the line with local OCR, including numbers whose trunk prefix is split by a space, and waits for you to confirm the box. It also catches card numbers, IBAN, TCKN and VKN.",
+    introText: "Use this page for support captures that show a mobile or landline number. Redaktix reads the line with local OCR, including numbers whose trunk prefix is split by a space, and waits for you to confirm the box.",
     exampleCodeOrImage: "Tel: +1 415 555 0136\nCallback after 16:00",
     faqList: [
       { question: "Why was a version number ignored?", answer: "IP addresses, card numbers, dates, and version strings are not treated as phone numbers." },
@@ -57,9 +63,11 @@ export const TOOLS = Object.freeze([
     title: "Hide an IP address in a screenshot",
     h1: "Hide an IP address in a screenshot",
     keyword: "hide ip address screenshot",
+    metaDescription:
+      "Hide an IP address in a screenshot before you share it. Redaktix flags IPv4 and IPv6 locally, including ports, and never uploads the server log capture.",
     presetProfile: "global",
     activeDetectors: ["ipv4", "ipv6"],
-    introText: "Server logs and status pages often show internal IPv4 addresses. This tool flags those addresses, including an optional port, so you can cover them before the screenshot leaves your machine. It also catches card numbers, IBAN, TCKN and VKN.",
+    introText: "Server logs and status pages often show internal IPv4 addresses. This tool flags those addresses, including an optional port, so you can cover them before the screenshot leaves your machine.",
     exampleCodeOrImage: "upstream 10.0.4.18:8443 connected\nedge region=eu-central",
     faqList: [
       { question: "Are octets above 255 removed from the list?", answer: "Yes. A group such as 999.1.1.1 is not offered as an IP address." },
@@ -73,9 +81,11 @@ export const TOOLS = Object.freeze([
     title: "Redact a credit card number in a screenshot",
     h1: "Redact a credit card number in a screenshot",
     keyword: "redact credit card screenshot",
+    metaDescription:
+      "Redact a credit card number in a screenshot with local Luhn validation. Confirm each detected card, cover it with a black bar or blur, and export privately.",
     presetProfile: "global",
     activeDetectors: ["credit_card"],
-    introText: "Checkout and billing captures can contain a grouped card number. Redaktix keeps a number only when it passes the Luhn check and is not a single repeated digit, then lets you cover that region locally. It also catches card numbers, IBAN, TCKN and VKN.",
+    introText: "Checkout and billing captures can contain a grouped card number. Redaktix keeps a number only when it passes the Luhn check and is not a single repeated digit, then lets you cover that region locally.",
     exampleCodeOrImage: "Card ending 4242 4242 4242 4242\nExp 08/28",
     faqList: [
       { question: "What happens if the number fails the Luhn check?", answer: "It is dropped. A failed checksum is not shown as a card suggestion." },
@@ -89,9 +99,11 @@ export const TOOLS = Object.freeze([
     title: "Hide a JWT in a screenshot",
     h1: "Hide a JWT in a screenshot",
     keyword: "hide jwt in screenshot",
+    metaDescription:
+      "Hide a JWT in a screenshot without sending the token anywhere. Redaktix matches the eyJ token format on your device so you can cover it before sharing.",
     presetProfile: "global",
     activeDetectors: ["api_token"],
-    introText: "JSON Web Tokens start with eyJ and carry a session in three segments. Redaktix treats that pattern as an API token suggestion so you can hide the token without uploading the developer-tools capture. It also catches card numbers, IBAN, TCKN and VKN.",
+    introText: "JSON Web Tokens start with eyJ and carry a session in three segments. Redaktix treats that pattern as an API token suggestion so you can hide the token without uploading the developer-tools capture.",
     exampleCodeOrImage: "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJzdWIiOiIxMjM0In0.signature",
     faqList: [
       { question: "Why is a JWT listed as an API token?", answer: "The local detector matches the compact eyJ header.payload.signature form through the API token rules. This page prioritizes that detector and still keeps checksum ALWAYS_ON suggestions." },
@@ -100,50 +112,16 @@ export const TOOLS = Object.freeze([
     relatedSlugs: ["hide-api-key", "hide-ip-address"],
   }),
   tool({
-    slug: "redact-ssn-pdf",
-    lang: "en",
-    title: "Redact SSN from a PDF",
-    h1: "Redact SSN from a PDF",
-    keyword: "redact ssn from pdf",
-    presetProfile: "global",
-    activeDetectors: ["ssn"],
-    introText: "Upload a tax form, pay stub, or benefits letter and Redaktix scans the page for Social Security numbers (SSN), names, and account data on this device before you share it. It also catches card numbers, IBAN, TCKN and VKN. Review each suggestion, then black it out or blur it — the file never leaves your browser.",
-    exampleCodeOrImage: "SSN: 123-45-6789\nName: Jane Q. Public",
-    faqList: [
-      { question: "Is my PDF uploaded to a server?", answer: "No. Redaktix reads the page in your browser with WebAssembly OCR. The PDF bytes and the recognized text stay in this tab." },
-      { question: "Can I redact an SSN on a scanned page?", answer: "Yes. Drop a PNG or JPEG scan instead of the PDF and the local editor highlights the values so you can cover them before export." },
-      { question: "How does Redaktix decide an SSN is valid?", answer: "SSNs have no check digit, so Redaktix applies the official validity rules: the area number cannot be 000, 666, or 900-999, the group number cannot be 00, and the serial number cannot be 0000." },
-    ],
-    seoArticle: `<h2>How to Redact SSN from PDFs Locally</h2>
-<p>Redacting a Social Security number from a PDF should not mean handing your tax document to a stranger's server. Redaktix redacts an SSN from a PDF entirely inside your browser: the page is rendered, read with WebAssembly OCR, and covered with a permanent redaction box before it is exported. The document is never uploaded, emailed, or stored in the cloud.</p>
-<ol>
-<li><strong>Drop the PDF.</strong> Use the drop area above to select a PDF, drop it onto the page, or paste a screenshot of the form. A scanned PNG or JPEG works too.</li>
-<li><strong>Let local OCR read the page.</strong> Tesseract.js runs as WebAssembly on this device and returns the recognized text. Nothing leaves the tab.</li>
-<li><strong>Review each SSN candidate.</strong> The SSN detector matches the 123-45-6789 pattern, tolerates spaces and hyphens, and applies the official validation rules — area not 000, 666, or 900-999, group not 00, serial not 0000. There is no check digit to verify, so structure is what gets validated. It also uses nearby labels such as "SSN", "Social Security", or "Taxpayer ID" to catch bare nine-digit blocks.</li>
-<li><strong>Redact or blur.</strong> Draw a solid black bar or choose a blur style over every highlighted value, then export a flattened image or PDF you can share safely.</li>
-</ol>
-<h2>What Redaktix Detects in a US Tax PDF</h2>
-<p>Alongside Social Security numbers, the local editor watches for the identifiers that travel with them: bank account and routing (ABA) numbers, payment card numbers that pass the Luhn check, names, and addresses printed above a signature line. You stay in control — an SSN is only covered when you confirm the suggestion, so a legitimate reference number is never silently removed.</p>
-<h2>Why Local-First Privacy Matters</h2>
-<p>A Social Security number cannot be changed. Once an SSN redaction is processed by an online "free PDF redactor", that number may sit in a third party's logs, backup, or analytics pipeline indefinitely. Local-first redaction removes that exposure: because the OCR engine and the redaction tool both run on your device, there is no server to breach and no data to subpoena.</p>
-<p>Local processing also keeps you compliant. When you personally handle W-2s, 1099s, pay stubs, or benefits letters, keeping the raw document off remote infrastructure is the simplest way to reduce risk under privacy expectations your clients and employers already have.</p>
-<h2>Verify the Zero-Upload Claim Yourself</h2>
-<p>You do not have to trust a badge. Open your browser's developer tools, switch to the Network panel, enable "Preserve log", and drop the same PDF again. The file bytes never appear as an outbound request body; the only requests are same-origin files for the OCR engine and language data. See <a href="/security/">how local processing works</a> for the step-by-step check.</p>
-<h2>Frequently Asked Questions</h2>
-<p><strong>Does Redaktix store my Social Security number?</strong> No. The recognized text and the redaction boxes live in this tab's memory and are discarded when you close or refresh the page.</p>
-<p><strong>Does redaction really remove the SSN, or just hide it?</strong> Export flattens the covered region into the output pixels, so the underlying digits are not recoverable from the exported file. Keep the original somewhere safe and share only the redacted copy.</p>
-<p><strong>Can I redact multiple SSNs on one page?</strong> Yes. Every confirmed suggestion is covered, so a joint return or a multi-employee form is handled in a single pass.</p>`,
-    relatedSlugs: ["anonymize-w2-tax-form", "blur-routing-number"],
-  }),
-  tool({
     slug: "anonymize-w2-tax-form",
     lang: "en",
     title: "Anonymize a W-2 tax form",
     h1: "Anonymize a W-2 tax form",
     keyword: "anonymize w2 form",
+    metaDescription:
+      "Anonymize a W-2 tax form in your browser. Cover the employee name, address, SSN and bank fields locally, then export a clean copy for a lender or accountant.",
     presetProfile: "global",
     activeDetectors: ["credit_card"],
-    introText: "Blank out a W-2 before you send it to a lender, landlord, or accountant. Redaktix detects the employee name, address, and identifier values the form carries and lets you cover them locally. It also catches card numbers, IBAN, TCKN and VKN. Export a clean image you can review or attach.",
+    introText: "Blank out a W-2 before you send it to a lender, landlord, or accountant. Redaktix detects the employee name, address, and identifier values the form carries and lets you cover them locally. Export a clean image you can review or attach.",
     exampleCodeOrImage: "Form W-2 2025\nBox e: Employee name  Box f: Address",
     faqList: [
       { question: "Does this cover every box on the W-2?", answer: "You review and confirm each highlighted value. Anything Redaktix does not surface can still be covered with a manual box." },
@@ -163,12 +141,8 @@ export const TOOLS = Object.freeze([
 <p>The moment you upload a tax form to an online anonymizer, you are trusting that vendor's servers, staff, and data-retention policy. A local-first tool flips that model: the OCR engine and the redaction editor run on your device, so there is no server copy to leak, sell, or hand over. For tax documents that are only meant to be shared with one recipient, that is the difference between a controlled disclosure and an uncontrolled one.</p>
 <p>It is also faster and works offline. Because nothing round-trips to a backend, anonymizing a W-2 is instant and keeps working on a plane, on a school network, or behind a corporate firewall that blocks document uploads.</p>
 <h2>Redact Before You Share</h2>
-<p>When a lender asks for "your W-2", they usually need income and employer details — not your full Social Security number. Cover the SSN and any bank numbers, then send the redacted copy. See <a href="/security/">how local processing works</a> to confirm the form never leaves your browser.</p>
-<h2>Frequently Asked Questions</h2>
-<p><strong>Is the W-2 uploaded to Redaktix?</strong> No. There is no Redaktix upload endpoint. The PDF bytes and recognized text stay in this tab and are cleared when you close it.</p>
-<p><strong>Can I anonymize a W-2 on my phone?</strong> Yes. The same browser-based editor works on mobile, and you can install Redaktix as an app for offline use.</p>
-<p><strong>Will the redaction hold up if someone inspects the file?</strong> Export flattens the covered pixels, so the hidden values are no longer present as recoverable data in the exported copy.</p>`,
-    relatedSlugs: ["redact-ssn-pdf", "blur-routing-number"],
+<p>When a lender asks for "your W-2", they usually need income and employer details — not your full Social Security number. Cover the SSN and any bank numbers, then send the redacted copy. See <a href="/security/">how local processing works</a> to confirm the form never leaves your browser.</p>`,
+    relatedSlugs: ["redact-ssn-from-pdf", "blur-routing-number"],
   }),
   tool({
     slug: "blur-routing-number",
@@ -176,9 +150,11 @@ export const TOOLS = Object.freeze([
     title: "Blur a bank routing number",
     h1: "Blur a bank routing number",
     keyword: "blur routing number",
+    metaDescription:
+      "Blur a bank routing number on a check or deposit slip. Redaktix validates the ABA number locally and lets you blur or black it out before sharing the image.",
     presetProfile: "global",
     activeDetectors: ["routing_number"],
-    introText: "A bank routing (ABA) number sits next to the account number on checks and deposit slips. Redaktix reads the page locally so you can blur or black out the routing line before a screenshot leaves your machine. It also catches card numbers, IBAN, TCKN and VKN, and never uploads the image.",
+    introText: "A bank routing (ABA) number sits next to the account number on checks and deposit slips. Redaktix reads the page locally so you can blur or black out the routing line before a screenshot leaves your machine. The image is never uploaded.",
     exampleCodeOrImage: "Routing (ABA): 021000021\nAccount: 000123456789",
     faqList: [
       { question: "Can I blur instead of a solid black bar?", answer: "Yes. Pick Blur in the editor, then redact the routing number region. The default style is a black bar." },
@@ -198,12 +174,8 @@ export const TOOLS = Object.freeze([
 <p>Check images and bank statements are among the most direct paths to a drained account, so they are the last thing you should feed to an unknown web tool. A local-first redactor keeps the image in your browser: no upload, no server-side copy, and no vendor retention policy to interpret. Because the ABA validation and checksum run on your device, you also get the result instantly and offline.</p>
 <p>This matters beyond convenience. When you blur a routing number for a landlord, a marketplace, or a reimbursement form, you want certainty that the original image — the one with the full account number — never touched the internet at all.</p>
 <h2>Confirm Nothing Is Uploaded</h2>
-<p>Open developer tools, go to the Network panel, enable "Preserve log", and repeat the blur. The check image never appears as an outbound request body; the only traffic is same-origin OCR assets. See <a href="/security/">how local processing works</a> for the full walkthrough.</p>
-<h2>Frequently Asked Questions</h2>
-<p><strong>Does Redaktix call a bank lookup API?</strong> No. The routing number is validated entirely offline with a prefix check and a mod-checksum, then left for you to confirm.</p>
-<p><strong>Should I blur or fully redact the routing number?</strong> Blur is usually enough to defeat automated reading while keeping the check visually intact; choose a solid black bar when you want the digits gone for good.</p>
-<p><strong>Does blurring actually protect the number?</strong> Export flattens the blurred pixels into the image, so the original digits are not recoverable from the exported file. Keep the unblurred original private and share only this copy.</p>`,
-    relatedSlugs: ["anonymize-w2-tax-form", "redact-ssn-pdf"],
+<p>Open developer tools, go to the Network panel, enable "Preserve log", and repeat the blur. The check image never appears as an outbound request body; the only traffic is same-origin OCR assets. See <a href="/security/">how local processing works</a> for the full walkthrough.</p>`,
+    relatedSlugs: ["anonymize-w2-tax-form", "redact-ssn-from-pdf"],
   }),
   tool({
     slug: "redact-ssn-from-pdf",
@@ -211,11 +183,13 @@ export const TOOLS = Object.freeze([
     title: "Redact SSN from a PDF — 100% Local, 0 KB Uploaded",
     h1: "Redact SSN from a PDF",
     keyword: "redact ssn from pdf",
+    metaDescription:
+      "Redact a Social Security number from a PDF entirely in your browser. Approve each SSN, flatten a PII stamp into the export, and upload nothing to a server.",
     presetProfile: "global",
     activeDetectors: ["ssn"],
     defaultStamp: "PII",
     sampleScenario: "ssn",
-    introText: "Cover every Social Security number in a tax form, pay stub, or benefits letter without handing the file to a server. Redaktix reads the page on your device, lets you approve each SSN, then flattens a permanent PII stamp into the exported copy. It also catches card numbers, IBAN, TCKN and VKN. 100% Local Browser Processing · 0 KB Uploaded.",
+    introText: "Cover every Social Security number in a tax form, pay stub, or benefits letter without handing the file to a server. Redaktix reads the page on your device, lets you approve each SSN, then flattens a permanent PII stamp into the exported copy. 100% Local Browser Processing · 0 KB Uploaded.",
     exampleCodeOrImage: "Form W-2 Box a: 123-45-6789\nEmployee: Jane Q. Public",
     seoArticle: `<h2>Drawing a black box is not redaction</h2>
 <p>Opening a PDF in Preview, Acrobat Reader, or a browser viewer and drawing a black rectangle feels like redaction, but the shape is only painted above the original content stream. The text underneath stays selectable and searchable: select-all and copy, a text-extraction tool, or a screen reader will still return the Social Security number you thought you had hidden. The file also keeps the document title, author name, and XMP metadata written when it was created, so the leak can survive even when the visible digits look covered.</p>
@@ -238,7 +212,7 @@ export const TOOLS = Object.freeze([
       { question: "Can I change the PII stamp label?", answer: "Yes. The page preselects the PII stamp, and you can swap it for a plain black bar or a different label before export." },
       { question: "Is the redacted copy still a searchable PDF?", answer: "No. The export is built from the redacted pixels, so the original selectable text and metadata are not part of the output." },
     ],
-    relatedSlugs: ["hipaa-compliant-pdf-redactor", "remove-pdf-metadata-for-court", "redact-ssn-pdf"],
+    relatedSlugs: ["hipaa-compliant-pdf-redactor", "remove-pdf-metadata-for-court", "redact-iban-from-pdf"],
   }),
   tool({
     slug: "redact-iban-from-pdf",
@@ -246,11 +220,13 @@ export const TOOLS = Object.freeze([
     title: "Redact IBAN from a PDF — Local, Private, No Upload",
     h1: "Redact IBAN from a PDF",
     keyword: "redact iban from pdf",
+    metaDescription:
+      "Redact an IBAN from a PDF with mod-97 validation on your device. Confirm each account number, apply a stamp, and export without uploading the statement.",
     presetProfile: "global",
     activeDetectors: ["iban"],
     defaultStamp: "CONFIDENTIAL",
     sampleScenario: "iban",
-    introText: "Bank statements, invoices, and supplier forms carry IBANs that are enough to set up a direct debit. Redaktix validates each IBAN with the mod-97 checksum on your device, highlights it, and flattens a CONFIDENTIAL stamp into the export. It also catches card numbers, IBAN, TCKN and VKN. 100% Local Browser Processing · 0 KB Uploaded.",
+    introText: "Bank statements, invoices, and supplier forms carry IBANs that are enough to set up a direct debit. Redaktix validates each IBAN with the mod-97 checksum on your device, highlights it, and flattens a CONFIDENTIAL stamp into the export. 100% Local Browser Processing · 0 KB Uploaded.",
     exampleCodeOrImage: "Beneficiary IBAN: GB82 WEST 1234 5698 7654 32\nInvoice INV-2026-014",
     seoArticle: `<h2>Why covering an IBAN in a viewer is not enough</h2>
 <p>An IBAN is long, grouped, and easy to mask visually — which is exactly why people trust a black rectangle drawn in a PDF viewer. But a rectangle is a new object layered over the original text: the IBAN remains in the content stream, so copy-paste, search, and text extraction still recover it. The document also retains its author, title, and XMP metadata, plus any embedded thumbnails generated before you masked the page.</p>
@@ -278,14 +254,16 @@ export const TOOLS = Object.freeze([
   tool({
     slug: "hipaa-compliant-pdf-redactor",
     lang: "en",
-    title: "HIPAA-Compliant PDF Redactor — 100% Local, 0 Upload",
-    h1: "HIPAA-Compliant PDF Redactor",
-    keyword: "hipaa compliant pdf redactor",
+    title: "HIPAA-Conscious PDF Redaction Tool — 100% Local, 0 Upload",
+    h1: "HIPAA-Conscious PDF Redaction Tool",
+    keyword: "hipaa pdf redaction tool",
+    metaDescription:
+      "Redact patient identifiers from a PDF locally. Review SSNs, card numbers and EINs, flatten a HIPAA-conscious stamp, and keep the record out of any cloud.",
     presetProfile: "global",
     activeDetectors: ["ssn", "credit-card", "ein"],
     defaultStamp: "HIPAA",
     sampleScenario: "hipaa",
-    introText: "Redact patient identifiers from EOBs, referrals, and lab results without transmitting the record to a vendor. Redaktix rasterizes the page, detects SSNs, card numbers, and EINs on your device, and flattens a HIPAA stamp into the export. It also catches card numbers, IBAN, TCKN and VKN. 100% Local Browser Processing · 0 KB Uploaded.",
+    introText: "Redact patient identifiers from EOBs, referrals, and lab results without transmitting the record to a vendor. Redaktix rasterizes the page, detects SSNs, card numbers, and EINs on your device, and flattens a HIPAA stamp into the export. 100% Local Browser Processing · 0 KB Uploaded.",
     exampleCodeOrImage: "Patient: Jane Q. Public   MRN: 0088421\nSSN: 123-45-6789   Payer EIN: 12-3456789",
     seoArticle: `<h2>Black boxes leave PHI in the file</h2>
 <p>Covering a name or member ID with a rectangle in a standard PDF viewer does not de-identify the record. The covered characters remain in the content stream, so anyone who selects the text, runs extraction, or opens the file with an accessibility tool can recover them. PDF metadata compounds the problem: the author field may hold a clinician's name, the title may contain a patient reference, and XMP history can preserve earlier versions of the document.</p>
@@ -316,11 +294,13 @@ export const TOOLS = Object.freeze([
     title: "Remove PDF Metadata for Court Filing — Local & Private",
     h1: "Remove PDF Metadata for Court Filing",
     keyword: "remove pdf metadata for court",
+    metaDescription:
+      "Remove PDF metadata and redact exhibits for court filing in your browser. Strip author, timestamps and XMP by flattening pages, with nothing uploaded.",
     presetProfile: "global",
     activeDetectors: ["ssn", "iban", "credit-card", "routing", "ein"],
     defaultStamp: "PRIVILEGED",
     sampleScenario: "court",
-    introText: "Exhibits leak more than the words on the page: author names, firm paths, creation timestamps, and XMP history travel inside the PDF. Redaktix rebuilds the page from pixels, strips that metadata, and flattens a PRIVILEGED stamp locally. It also catches card numbers, IBAN, TCKN and VKN. 100% Local Browser Processing · 0 KB Uploaded.",
+    introText: "Exhibits leak more than the words on the page: author names, firm paths, creation timestamps, and XMP history travel inside the PDF. Redaktix rebuilds the page from pixels, strips that metadata, and flattens a PRIVILEGED stamp locally. 100% Local Browser Processing · 0 KB Uploaded.",
     exampleCodeOrImage: "EXHIBIT A — Settlement statement\nAuthor: j.smith (Partner)  Created: 2026-03-14 09:12",
     seoArticle: `<h2>Metadata is part of the exhibit</h2>
 <p>When a PDF is filed or produced, the visible page is only half the document. The file also carries an author name, the software that created it, creation and modification timestamps, sometimes the original local file path, embedded thumbnails, and an XMP packet that can preserve editing history. Redacting a paragraph with a black rectangle in a standard viewer leaves both the covered text and all of that metadata in place — a combination that has embarrassed more than one filing.</p>
@@ -351,11 +331,13 @@ export const TOOLS = Object.freeze([
     title: "Redact EIN from Tax Documents — 100% Local",
     h1: "Redact EIN from Tax Documents",
     keyword: "redact ein from tax documents",
+    metaDescription:
+      "Redact an EIN from W-9s, 1099s and payroll PDFs locally. Confirm the employer ID, SSN and routing lines, then export a flattened copy with no upload.",
     presetProfile: "global",
     activeDetectors: ["ein", "ssn", "routing"],
     defaultStamp: "CONFIDENTIAL",
     sampleScenario: "ein",
-    introText: "W-9s, 1099s, and payroll exports expose an Employer Identification Number alongside SSNs and bank routing lines. Redaktix flags each value on your device and flattens a CONFIDENTIAL stamp into the copy you send. It also catches card numbers, IBAN, TCKN and VKN. 100% Local Browser Processing · 0 KB Uploaded.",
+    introText: "W-9s, 1099s, and payroll exports expose an Employer Identification Number alongside SSNs and bank routing lines. Redaktix flags each value on your device and flattens a CONFIDENTIAL stamp into the copy you send. 100% Local Browser Processing · 0 KB Uploaded.",
     exampleCodeOrImage: "Employer EIN: 12-3456789\nRouting (ABA): 021000021  Account: 000123456789",
     seoArticle: `<h2>The EIN is small, but it is not public</h2>
 <p>An Employer Identification Number looks harmless next to a Social Security number, which is why it is often left visible on a W-9 sent to a new client or a 1099 emailed to a contractor. But an EIN plus a business name and address is enough to file fraudulent returns, open accounts, or impersonate the entity. On the same page you will usually find an SSN and a direct-deposit routing and account number, so the whole document deserves the same care.</p>
@@ -387,11 +369,13 @@ export const TOOLS = Object.freeze([
     title: "GDPR PDF Redaction Tool — Local, 0 KB Uploaded",
     h1: "GDPR PDF Redaction Tool",
     keyword: "gdpr pdf redaction tool",
+    metaDescription:
+      "Redact personal data from PDFs for GDPR requests in your browser. Detect IBANs, card numbers and SSNs locally, flatten a GDPR stamp, and upload nothing.",
     presetProfile: "global",
     activeDetectors: ["iban", "credit-card", "ssn"],
     defaultStamp: "GDPR",
     sampleScenario: "iban",
-    introText: "Answer DSARs, share HR files, and release invoices without shipping personal data to a converter. Redaktix detects IBANs, card numbers, and SSNs in the browser and flattens a GDPR stamp into the export. It also catches card numbers, IBAN, TCKN and VKN. 100% Local Browser Processing · 0 KB Uploaded.",
+    introText: "Answer DSARs, share HR files, and release invoices without shipping personal data to a converter. Redaktix detects IBANs, card numbers, and SSNs in the browser and flattens a GDPR stamp into the export. 100% Local Browser Processing · 0 KB Uploaded.",
     exampleCodeOrImage: "Data subject: Jane Q. Public\nIBAN: GB82 WEST 1234 5698 7654 32",
     seoArticle: `<h2>Redaction is a data-protection control</h2>
 <p>Under the GDPR, personal data must be adequate, relevant, and limited to what is necessary, and it must be protected against unauthorised disclosure. A “redacted” PDF that still contains the original text layer fails that test: the covered IBAN or card number remains selectable, searchable, and recoverable with a text extractor. Metadata adds another layer — author, title, and XMP history can identify the data subject or the employee who prepared the file long after the visible page was masked.</p>
@@ -422,6 +406,8 @@ export const TOOLS = Object.freeze([
     title: "KVKK Uyumlu PDF Karartma — TCKN & IBAN Gizleme",
     h1: "KVKK Uyumlu PDF Belge Karartma",
     keyword: "kvkk uyumlu pdf karartma",
+    metaDescription:
+      "KVKK kapsamında TCKN ve IBAN içeren PDF'leri tarayıcınızda karartın. Redaktix checksum ile doğrular, KVKK damgasını kalıcı işler ve dosyayı sunucuya yüklemez.",
     presetProfile: "global",
     activeDetectors: ["tckn", "iban"],
     defaultStamp: "KVKK",
@@ -455,11 +441,13 @@ export const TOOLS = Object.freeze([
     title: "Redact a Bank Statement PDF Before Sending It to Your Accountant",
     h1: "Redact a Bank Statement PDF Before Sharing",
     keyword: "redact bank statement pdf",
+    metaDescription:
+      "Redact a bank statement PDF before sending it to your accountant. Validate IBANs and card numbers locally, flatten a CONFIDENTIAL stamp, and upload nothing.",
     presetProfile: "global",
     activeDetectors: ["iban", "credit-card", "routing"],
     defaultStamp: "CONFIDENTIAL",
     sampleScenario: "iban",
-    introText: "Your accountant needs the transactions, not your full account access. Redaktix reads the statement PDF in this tab, validates IBANs, card numbers and routing lines, and flattens a CONFIDENTIAL stamp into the copy you send. It also catches card numbers, IBAN, TCKN and VKN. 100% Local Browser Processing · 0 KB Uploaded.",
+    introText: "Your accountant needs the transactions, not your full account access. Redaktix reads the statement PDF in this tab, validates IBANs, card numbers and routing lines, and flattens a CONFIDENTIAL stamp into the copy you send. 100% Local Browser Processing · 0 KB Uploaded.",
     exampleCodeOrImage: "IBAN: GB82 WEST 1234 5698 7654 32\nRouting (ABA): 021000021  Account: 000123456789",
     seoArticle: `<h2>Why a bank statement needs redaction before sharing</h2>
 <p>A statement carries far more than the rows your accountant needs: the full account and IBAN, card numbers, direct-debit details, and often a running balance. Sending the untouched PDF by email exposes enough information to set up a transfer or a fraudulent debit. Redacting the statement first keeps the transaction history useful while removing the data that grants account access.</p>
@@ -475,6 +463,7 @@ export const TOOLS = Object.freeze([
 <h2>Why local processing matters for financial data</h2>
 <p>Uploading a statement to an online “free PDF redactor” creates a server-side copy governed by someone else's retention policy. Local processing keeps that copy out of existence: the document never enters a request body, so there is no vendor log, backup, or analytics event to audit. That is what 100% Local Browser Processing · 0 KB Uploaded means.</p>
 <h2>Verify it yourself</h2>
+<p>Need the transactions as a spreadsheet instead of a redacted image? The <a href="/bank-statement-to-excel.html">bank statement to Excel converter</a> parses the same PDF into rows entirely in your browser.</p>
 <p>Open DevTools → Network, enable “Preserve log”, and export the same statement again. The file bytes never appear as an outbound payload; the only traffic is same-origin OCR assets. See <a href="/security/">how local processing works</a>.</p>`,
     faqList: [
       { question: "What should I redact before sending a statement to my accountant?", answer: "Keep the transaction rows, dates, and amounts, and cover the full account number, card numbers, IBAN if it is not needed for reconciliation, and any direct-debit details. The reconciliation totals are enough for most bookkeeping." },
@@ -483,6 +472,96 @@ export const TOOLS = Object.freeze([
       { question: "Is the statement uploaded anywhere?", answer: "No. There is no upload endpoint. The PDF and recognized text stay in this tab's memory and are discarded when you close or refresh the page." },
     ],
     relatedSlugs: ["redact-iban-from-pdf", "blur-routing-number", "remove-pdf-metadata-for-court"],
+  }),
+  tool({
+    slug: "docuclipper-alternative",
+    lang: "en",
+    title: "DocuClipper Alternative – 100% Client-Side Bank Statement Converter, Zero Cloud Upload",
+    h1: "DocuClipper Alternative — 100% Client-Side Bank Statement Converter",
+    keyword: "docuclipper alternative",
+    metaDescription:
+      "An honest DocuClipper alternative: Redaktix converts bank statement PDFs to Excel or CSV in your browser, with zero cloud upload and no account required.",
+    presetProfile: "global",
+    activeDetectors: ["iban", "credit-card", "routing"],
+    defaultStamp: "CONFIDENTIAL",
+    sampleScenario: "iban",
+    introText: "DocuClipper is a cloud service that uploads a bank statement before converting it. Redaktix is a free alternative that reads the PDF in this browser: nothing is uploaded, no account is created, and the statement stays on your device. 100% Local Browser Processing · 0 KB Uploaded.",
+    exampleCodeOrImage: "Chase Checking — period 01/01/2026 to 01/31/2026\nBeginning balance 4,210.55   Ending balance 3,980.10",
+    seoArticle: `<h2>What DocuClipper does well</h2>
+<p>DocuClipper is a mature bank statement converter. It handles a wide range of bank formats, saves templates for recurring statements, and produces exports that bookkeepers can import. For a firm processing hundreds of statements a month with a support team behind it, that is a reasonable product. The honest difference is how it works: statements are uploaded to DocuClipper's cloud, converted on their servers, and stored in an account you sign in to.</p>
+<h2>Where a client-side alternative fits</h2>
+<p>If your job is a handful of statements a month — a mortgage application, a tax return, a single client — the cloud round trip is more exposure than you need. Redaktix parses the PDF in the browser tab you already have open. There is no account, no upload endpoint, and no server-side copy of the account number or balance. You download the Excel or CSV file and close the tab; nothing was stored on anyone else's disk.</p>
+<h2>An honest comparison</h2>
+<p>DocuClipper has broader format coverage and account workflows than a free browser tool, and it is the safer choice if you need batch automation with review queues. Redaktix trades that breadth for a zero-upload model: fewer integrations, but the statement itself never leaves your machine. If your priority is keeping bank data local, that trade is worth it; if you need enterprise-scale throughput, a paid cloud service is the better fit. This page is not affiliated with DocuClipper.</p>
+<h2>Try the local workflow</h2>
+<p>Drop a statement PDF on the <a href="/bank-statement-to-excel.html">bank statement to Excel converter</a> and compare the result yourself. If you also need to hide account lines before sharing the PDF, use the <a href="/tools/redact-bank-statement-pdf/">bank statement redaction tool</a>.</p>`,
+    faqList: [
+      { question: "Is this really free and without an account?", answer: "Yes. There is no signup, no trial limit, and no upload. The converter runs in the browser, so there is nothing to authenticate against." },
+      { question: "How is Redaktix different from DocuClipper?", answer: "DocuClipper converts on its servers and stores files in your account. Redaktix never uploads the statement: parsing and export happen in the tab, so there is no cloud copy to retain or delete." },
+      { question: "Does it support as many banks as DocuClipper?", answer: "It reads any PDF with dated transaction lines, but DocuClipper offers more saved templates and batch automation. Choose based on whether zero upload or broad automation matters more to you." },
+      { question: "Are the exported files compatible with accounting software?", answer: "The Excel and CSV exports use standard date, description, and amount columns that import into common bookkeeping tools, the same as most converters." },
+    ],
+    relatedSlugs: ["redact-bank-statement-pdf", "moneythumb-alternative"],
+  }),
+  tool({
+    slug: "moneythumb-alternative",
+    lang: "en",
+    title: "MoneyThumb Alternative – Browser-Only PDF Bank Statement to Excel & CSV",
+    h1: "MoneyThumb Alternative — Browser-Only Bank Statement to Excel & CSV",
+    keyword: "moneythumb alternative",
+    metaDescription:
+      "A MoneyThumb alternative that runs only in your browser. Redaktix turns PDF bank statements into Excel or CSV without uploading the file to any cloud service.",
+    presetProfile: "global",
+    activeDetectors: ["iban", "routing", "credit-card"],
+    defaultStamp: "CONFIDENTIAL",
+    sampleScenario: "iban",
+    introText: "MoneyThumb is a desktop and cloud suite for statement conversion and financial analysis. Redaktix is a lighter alternative that runs in the browser tab: drop a PDF, review the transactions, and export Excel or CSV without installing software or uploading the file. 100% Local Browser Processing · 0 KB Uploaded.",
+    exampleCodeOrImage: "Wells Fargo Savings — period 02/01/2026 to 02/28/2026\nTotal credits 2,400.00   Total debits 1,955.30",
+    seoArticle: `<h2>What MoneyThumb offers</h2>
+<p>MoneyThumb sells a family of tools for converting bank statements and analysing financial documents, including desktop software and a cloud service. Those products bundle features beyond conversion — analysis, fraud checks, and integrations — and they can be a good fit for a lender or accounting department that needs them. Understanding the comparison is the point of this page, not dismissing a capable product.</p>
+<h2>Why choose a browser-only converter</h2>
+<p>The core job is simple: turn dated transaction lines in a PDF into a spreadsheet. If that is all you need, a native or cloud suite is a lot to install or upload. Redaktix does the conversion inside the browser you already use. The PDF is read locally, the rows are reconciled against the statement's opening and closing balance, and the Excel or CSV export is written straight to your downloads. No installer, no account, no upload.</p>
+<h2>An honest comparison</h2>
+<p>MoneyThumb is stronger for institutional workflows that need document analysis and dedicated support, and its desktop versions work offline by design. Redaktix covers the conversion task and keeps the data local in a browser, which is simpler but narrower. If you need a full financial suite, a paid product may be worth it; if you need a private, one-off conversion, a browser tool is enough. This page is not affiliated with MoneyThumb.</p>
+<h2>Try it</h2>
+<p>Use the <a href="/bank-statement-to-excel.html">PDF bank statement to Excel converter</a> and export the same file you would send to MoneyThumb. To cover account numbers before sharing the PDF itself, see the <a href="/tools/redact-bank-statement-pdf/">statement redaction tool</a>.</p>`,
+    faqList: [
+      { question: "Do I need to install anything?", answer: "No. Redaktix is a web app that runs in a modern browser. There is no desktop installer and no account to create." },
+      { question: "How does this compare with MoneyThumb?", answer: "MoneyThumb offers broader financial analysis and desktop tools. Redaktix focuses on the conversion itself and never uploads the statement, so bank data stays on your device." },
+      { question: "Can I get both Excel and CSV?", answer: "Yes. Parse once and export an .xlsx workbook for analysis or a CSV for an accounting import; both come from the same parsed transactions." },
+      { question: "Is my bank statement uploaded anywhere?", answer: "No. There is no upload endpoint. The PDF and the parsed rows stay in tab memory and are discarded when you close or refresh the page." },
+    ],
+    relatedSlugs: ["redact-bank-statement-pdf", "docuclipper-alternative"],
+  }),
+  tool({
+    slug: "adobe-acrobat-redaction-alternative",
+    lang: "en",
+    title: "Adobe Acrobat Redaction Alternative in Browser – Permanent 300 DPI Flattening",
+    h1: "Adobe Acrobat Redaction Alternative — Permanent 300 DPI Flattening",
+    keyword: "adobe acrobat redaction alternative",
+    metaDescription:
+      "An Adobe Acrobat redaction alternative in your browser. Flatten redactions at 300 DPI into pixels, remove metadata permanently, and never upload the PDF.",
+    presetProfile: "global",
+    activeDetectors: ["ssn", "iban", "credit-card"],
+    defaultStamp: "REDACTED",
+    sampleScenario: "ssn",
+    introText: "Adobe Acrobat's Redact tool works, but it requires a paid subscription and moves the document through Adobe's software. Redaktix is a browser alternative: it rasterizes each page, detects identifiers locally, and flattens a permanent redaction into the exported pixels without uploading the file. 100% Local Browser Processing · 0 KB Uploaded.",
+    exampleCodeOrImage: "Benefits letter — page 1 of 2\nSSN: 123-45-6789   Member ID: 0088421",
+    seoArticle: `<h2>What real redaction means</h2>
+<p>A redaction is only real when the underlying text is gone. Drawing a black rectangle with the markup tools in a viewer leaves the characters in the content stream, still selectable and searchable. Acrobat's built-in Redact tool does remove content properly, which is why it is the reference point — but it sits behind a paid subscription and runs inside Adobe's desktop software.</p>
+<h2>How the browser alternative flattens</h2>
+<p>Redaktix takes a different route to the same goal. Each PDF page is rendered to a canvas at high resolution, read with WebAssembly OCR on your device, and the detected identifiers are shown for confirmation. On export, the page and the redaction stamp are flattened into fresh image pixels. The output carries no original text layer, no annotations, and none of the source file's metadata. Because the result is a flattened image, it should be exported at a sufficient resolution — 300 DPI-equivalent — so the page stays legible when printed.</p>
+<h2>An honest comparison</h2>
+<p>Acrobat keeps the document as a vector PDF and has a deeper toolkit for editing and preflight. Redaktix outputs a flattened page, which is what you want for a redacted copy but not for a document you still need to edit. Acrobat requires a subscription; Redaktix is free and runs in the browser. If you need to keep editing the file after redaction, use Acrobat; if you need a permanent, flattened redaction without uploading, a browser tool is the simpler path. This page is not affiliated with Adobe.</p>
+<h2>Try it</h2>
+<p>Open the <a href="/tools/redact-ssn-from-pdf/">SSN redaction tool</a> to flatten a redaction in your browser, or read <a href="/security/">how local processing works</a> to confirm the file is never uploaded.</p>`,
+    faqList: [
+      { question: "Is a drawn black box the same as Acrobat's Redact tool?", answer: "No. A drawn rectangle leaves the text selectable underneath. Acrobat's Redact tool deletes the content. This browser tool flattens the page into pixels so the hidden values are not recoverable." },
+      { question: "Does the export keep the PDF text layer?", answer: "No. The output is built from redacted pixels, so the original selectable text, annotations, and metadata are not part of the exported file." },
+      { question: "Do I need an Adobe subscription?", answer: "No. Redaktix is free and runs in your browser. There is no account and no license to buy." },
+      { question: "Is the PDF uploaded to a server?", answer: "No. Rendering, OCR, and export all happen in the tab; the document never enters a request body." },
+    ],
+    relatedSlugs: ["redact-ssn-from-pdf", "remove-pdf-metadata-for-court"],
   }),
 ]);
 
@@ -511,6 +590,8 @@ export function sitemapPaths() {
     "/security/",
     "/verify/",
     "/tools/",
+    "/privacy.html",
+    "/terms.html",
     BANK_STATEMENT_PATH,
     ...STATEMENT_PATHS,
     ...TOOLS.map((item) => toolPublicPath(item)),

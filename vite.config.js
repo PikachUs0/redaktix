@@ -92,6 +92,16 @@ export default defineConfig({
           "bank-statement-to-excel.html"
         ),
 
+        privacy: resolve(
+          import.meta.dirname,
+          "privacy.html"
+        ),
+
+        terms: resolve(
+          import.meta.dirname,
+          "terms.html"
+        ),
+
         verify: resolve(
           import.meta.dirname,
           "src/verify/index.html"

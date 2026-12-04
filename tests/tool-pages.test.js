@@ -27,7 +27,6 @@ describe("tool registry", () => {
       "hide-ip-address",
       "redact-credit-card",
       "hide-jwt-token",
-      "redact-ssn-pdf",
       "anonymize-w2-tax-form",
       "blur-routing-number",
       "redact-ssn-from-pdf",
@@ -36,11 +35,24 @@ describe("tool registry", () => {
       "remove-pdf-metadata-for-court",
       "redact-ein-from-tax-documents",
       "gdpr-pdf-redaction-tool",
+      "kvkk-uyumlu-pdf-karartma",
+      "redact-bank-statement-pdf",
+      "docuclipper-alternative",
+      "moneythumb-alternative",
+      "adobe-acrobat-redaction-alternative",
     ]);
     const intros = new Set(TOOLS.map((entry) => entry.introText));
     assert.equal(intros.size, TOOLS.length);
+    const metas = new Set(TOOLS.map((entry) => entry.metaDescription));
+    assert.equal(metas.size, TOOLS.length);
     for (const entry of TOOLS) {
       for (const field of REQUIRED_FIELDS) assert.ok(entry[field], field);
+      assert.equal(typeof entry.metaDescription, "string", `${entry.slug} needs a metaDescription`);
+      assert.ok(
+        entry.metaDescription.length >= 145 && entry.metaDescription.length <= 160,
+        `${entry.slug} metaDescription must be 145-160 characters`
+      );
+      assert.doesNotMatch(entry.metaDescription, /It also catches card numbers/, `${entry.slug} keeps appending boilerplate`);
       assert.ok(entry.faqList.length >= 2);
       assert.ok(entry.activeDetectors.length >= 1);
       assert.equal(getToolBySlug(entry.slug), entry);
@@ -52,7 +64,13 @@ describe("tool registry", () => {
     const page = renderToolPage(getToolBySlug("hide-api-key"));
     assert.match(page, /<h1>Hide an API key in a screenshot<\/h1>/);
     assert.match(page, /Paste a bug report or dashboard capture/);
-    assert.match(page, /<link rel="canonical" href="\/tools\/hide-api-key\/">/);
+    assert.match(page, /<link rel="canonical" href="https:\/\/redaktix\.com\/tools\/hide-api-key\/">/);
+    assert.match(page, /<meta property="og:url" content="https:\/\/redaktix\.com\/tools\/hide-api-key\/">/);
+    assert.match(page, /<meta name="twitter:card" content="summary">/);
+    assert.match(page, /<nav class="tool-topnav" aria-label="Primary">/);
+    assert.match(page, /<a href="\/editor\.html">PDF Editor<\/a>/);
+    assert.match(page, /<a href="\/verify\/">Verify<\/a>/);
+    assert.match(page, /<aside class="tool-related" aria-label="Related tools">/);
     assert.match(page, /"@type":"WebApplication"/);
     assert.match(page, /"@type":"BreadcrumbList"/);
     assert.match(page, /Does this page upload the screenshot\?/);
@@ -78,7 +96,7 @@ describe("tool registry", () => {
   });
 
   it("injects the SEO article below the dropzone for US intent tools", () => {
-    const usSlugs = ["redact-ssn-pdf", "anonymize-w2-tax-form", "blur-routing-number"];
+    const usSlugs = ["anonymize-w2-tax-form", "blur-routing-number"];
     for (const slug of usSlugs) {
       const entry = getToolBySlug(slug);
       assert.equal(typeof entry.seoArticle, "string", `${slug} needs a seoArticle`);
@@ -87,11 +105,15 @@ describe("tool registry", () => {
       assert.match(page, /<article class="prose max-w-none mt-12">/);
       assert.match(page, /Why Local-First Privacy Matters/);
     }
-    assert.match(renderToolPage(getToolBySlug("redact-ssn-pdf")), /How to Redact SSN from PDFs Locally/);
+    const ssnEntry = getToolBySlug("redact-ssn-from-pdf");
+    assert.equal(typeof ssnEntry.seoArticle, "string", "redact-ssn-from-pdf needs a seoArticle");
+    assert.ok(ssnEntry.seoArticle.length > 200, "redact-ssn-from-pdf seoArticle should be substantial");
+    assert.match(renderToolPage(ssnEntry), /<article class="prose max-w-none mt-12">/);
+    assert.match(renderToolPage(ssnEntry), /How to redact an SSN in four steps/);
     assert.match(renderToolPage(getToolBySlug("anonymize-w2-tax-form")), /How to Anonymize a W-2 Tax Form/);
     assert.match(renderToolPage(getToolBySlug("blur-routing-number")), /How to Blur a Bank Routing Number/);
     // The article container must sit after the dropzone and not on tools without seoArticle.
-    const withArticle = renderToolPage(getToolBySlug("redact-ssn-pdf"));
+    const withArticle = renderToolPage(ssnEntry);
     assert.ok(withArticle.indexOf("data-tool-dropzone") < withArticle.indexOf('<article class="prose'));
     assert.doesNotMatch(renderToolPage(getToolBySlug("hide-api-key")), /<article class="prose/);
   });

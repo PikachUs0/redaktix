@@ -12,19 +12,36 @@ function jsonLd(data) {
   return JSON.stringify(data).replaceAll("<", "\\u003c");
 }
 
-function pageShell({ title, description, canonicalPath, jsonLdBlocks, body, scriptSrc, styleHref, extraStyles }) {
+function pageShell({ title, lang = "en", description, canonicalPath, jsonLdBlocks, body, scriptSrc, styleHref, extraStyles, og }) {
   const blocks = jsonLdBlocks.map((block) => `<script type="application/ld+json">${jsonLd(block)}</script>`).join("");
   const script = scriptSrc ? `<script type="module" src="${escapeHtml(scriptSrc)}"></script>` : "";
   const extraStyleTag = extraStyles ? `<style>${extraStyles}</style>` : "";
+  const ogTags = og
+    ? `<meta property="og:type" content="${escapeHtml(og.type || "website")}">
+<meta property="og:site_name" content="Redaktix">
+<meta property="og:title" content="${escapeHtml(og.title || title)}">
+<meta property="og:description" content="${escapeHtml(og.description || description)}">
+<meta property="og:url" content="${escapeHtml(og.url || canonicalPath)}">
+<meta property="og:image" content="${escapeHtml(og.image)}">
+<meta property="og:image:alt" content="Redaktix logo">
+<meta property="og:image:width" content="512">
+<meta property="og:image:height" content="512">
+<meta name="twitter:card" content="summary">
+<meta name="twitter:title" content="${escapeHtml(og.title || title)}">
+<meta name="twitter:description" content="${escapeHtml(og.description || description)}">
+<meta name="twitter:image" content="${escapeHtml(og.image)}">
+<meta name="twitter:image:alt" content="Redaktix logo">
+`
+    : "";
   return `<!DOCTYPE html>
-<html lang="en">
+<html lang="${escapeHtml(lang)}">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>${escapeHtml(title)}</title>
 <meta name="description" content="${escapeHtml(description)}">
 <link rel="canonical" href="${escapeHtml(canonicalPath)}">
-<link rel="stylesheet" href="${escapeHtml(styleHref)}">
+${ogTags}<link rel="stylesheet" href="${escapeHtml(styleHref)}">
 ${extraStyleTag}
 ${blocks}
 </head>
@@ -44,18 +61,29 @@ const TOOL_DROPZONE_EXTRA_STYLES = `.tool-sample-row{display:flex;flex-wrap:wrap
 .tool-sample-btn{min-height:44px;border:1px solid #475569;border-radius:10px;padding:0 14px;background:#1e293b;color:#e2e8f0;font:inherit;font-weight:650;cursor:pointer}
 .tool-sample-btn:hover{border-color:#64748b;background:#273449}
 .tool-sample-btn:disabled{opacity:.6;cursor:progress}
-.tool-trust-badge{display:inline-flex;align-items:center;border:1px solid #166534;border-radius:999px;padding:6px 12px;background:#052e16;color:#86efac;font-size:13px;font-weight:650}`;
+.tool-trust-badge{display:inline-flex;align-items:center;border:1px solid #166534;border-radius:999px;padding:6px 12px;background:#052e16;color:#86efac;font-size:13px;font-weight:650}
+.tool-topnav{display:flex;flex-wrap:wrap;gap:8px 18px;max-width:960px;margin:0 auto;padding:12px 20px;border-bottom:1px solid #1e293b}
+.tool-topnav a{color:#cbd5e1;text-decoration:none;font-weight:600}
+.tool-topnav a:hover{color:#fff;text-decoration:underline}
+.tool-related{max-width:960px;margin:32px auto 0;padding:16px 20px;border:1px solid #1e293b;border-radius:12px;background:#0f172a}
+.tool-related h2{margin:0 0 8px;font-size:1.1rem}
+.tool-related ul{margin:0;padding-left:18px}
+.tool-related li{margin:4px 0}`;
 
 export function renderToolPage(entry, options = {}) {
   const styleHref = options.styleHref || "/src/css/tool-page.css";
   const scriptSrc = options.scriptSrc || "/src/js/tool-page.js";
   const origin = originFor(options.env);
   const path = toolPublicPath(entry);
-  const related = entry.relatedSlugs
+  const canonicalUrl = `${origin}${path}`;
+  const relatedItems = entry.relatedSlugs
     .map((slug) => getToolBySlug(slug))
     .filter(Boolean)
-    .map((item) => `<li><a href="${escapeHtml(toolPublicPath(item))}">${escapeHtml(item.h1)}</a></li>`)
-    .join("");
+    .map((item) => `<li><a href="${escapeHtml(toolPublicPath(item))}">${escapeHtml(item.h1)}</a></li>`);
+  if (entry.slug === "redact-bank-statement-pdf") {
+    relatedItems.push(`<li><a href="/bank-statement-to-excel.html">Convert a bank statement PDF to Excel</a></li>`);
+  }
+  const related = relatedItems.join("");
   const faqHtml = entry.faqList.map((item) => `<details class="tool-faq"><summary>${escapeHtml(item.question)}</summary><p>${escapeHtml(item.answer)}</p></details>`).join("");
   const seoArticle = typeof entry.seoArticle === "string" && entry.seoArticle.trim()
     ? `<article class="prose max-w-none mt-12">${entry.seoArticle}</article>`
@@ -80,7 +108,15 @@ export function renderToolPage(entry, options = {}) {
       { "@type": "ListItem", position: 3, name: entry.h1, item: `${origin}${path}` },
     ],
   };
+  const topNav = `<nav class="tool-topnav" aria-label="Primary">
+<a href="/">Home</a>
+<a href="/editor.html">PDF Editor</a>
+<a href="/bank-statement-to-excel.html">Bank Statement to Excel</a>
+<a href="/verify/">Verify</a>
+<a href="/tools/">All Tools</a>
+</nav>`;
   const body = `<header class="tool-header" data-pwa-install-mount><a class="tool-brand" href="/">Redaktix</a><a class="tool-trust" href="/security/">🟢 100% Local Processing (Zero Data Upload)</a></header>
+${topNav}
 <main class="tool-main" data-tool-slug="${escapeHtml(entry.slug)}">
 <h1>${escapeHtml(entry.h1)}</h1>
 <p class="tool-intro">${escapeHtml(entry.introText)}</p>
@@ -99,17 +135,25 @@ ${seoArticle}
 <h2>Questions</h2>
 ${faqHtml}
 </section>
-<nav aria-label="Related tools"><ul>${related}</ul></nav>
+<aside class="tool-related" aria-label="Related tools"><h2>Related tools</h2><ul>${related}</ul></aside>
 </main>`;
   return pageShell({
     title: `${entry.title} — Redaktix`,
-    description: entry.introText,
-    canonicalPath: path,
+    lang: entry.lang || "en",
+    description: entry.metaDescription || entry.introText,
+    canonicalPath: canonicalUrl,
     jsonLdBlocks: [webApp, crumbs],
     body,
     scriptSrc,
     styleHref,
     extraStyles: TOOL_DROPZONE_EXTRA_STYLES,
+    og: {
+      type: "website",
+      title: `${entry.title} — Redaktix`,
+      description: entry.metaDescription || entry.introText,
+      url: canonicalUrl,
+      image: `${origin}/icons/icon-512.png`,
+    },
   });
 }
 
@@ -135,6 +179,7 @@ export function renderToolsIndex(options = {}) {
 
 export function renderSecurityPage(options = {}) {
   const styleHref = options.styleHref || "/src/css/tool-page.css";
+  const origin = originFor(options.env);
   const body = `<header class="tool-header" data-pwa-install-mount><a class="tool-brand" href="/">Redaktix</a><a class="tool-trust" href="/security/">🟢 100% Local Processing (Zero Data Upload)</a></header>
 <main class="tool-main">
 <h1>Local-first processing</h1>
@@ -167,11 +212,18 @@ export function renderSecurityPage(options = {}) {
       name: "Redaktix",
       applicationCategory: "SecurityApplication",
       operatingSystem: "Web",
-      url: `${originFor(options.env)}/security/`,
+      url: `${origin}/security/`,
     }],
     body,
     scriptSrc: "",
     styleHref,
+    og: {
+      type: "website",
+      title: "Local processing proof — Redaktix",
+      description: "How to confirm Redaktix keeps screenshot pixels in the browser and does not upload the image.",
+      url: `${origin}/security/`,
+      image: `${origin}/icons/icon-512.png`,
+    },
   });
 }
 

@@ -25,6 +25,13 @@ const ORIGIN = "https://redaktix.com";
 const TEMPLATE_PATH = resolve(ROOT, "bank-statement-to-excel.html");
 const OUTPUT_DIR = resolve(ROOT, "statements");
 
+// Turkish bank pages must render <html lang="tr"> for correct language signals.
+const TURKISH_STATEMENT_SLUGS = new Set([
+  "garanti-bbva-ekstre-pdf-excel",
+  "is-bankasi-ekstre-pdf-excel",
+  "akbank-ekstre-pdf-excel",
+]);
+
 const PAGES = {
   "chase-statement-to-excel": {
     label: "Chase",
@@ -626,7 +633,7 @@ function renderRelatedLinks(currentSlug) {
 }
 
 function renderJsonLd(page, slug) {
-  const url = `${ORIGIN}${statementPublicPath(slug)}`;
+  const url = `${ORIGIN}/statements/${slug}/`;
   const software = {
     "@context": "https://schema.org",
     "@type": "SoftwareApplication",
@@ -647,17 +654,34 @@ function renderJsonLd(page, slug) {
       acceptedAnswer: { "@type": "Answer", text: item.answer },
     })),
   };
+  const breadcrumb = {
+    "@context": "https://schema.org",
+    "@type": "BreadcrumbList",
+    itemListElement: [
+      { "@type": "ListItem", position: 1, name: "Redaktix", item: `${ORIGIN}/` },
+      { "@type": "ListItem", position: 2, name: "Bank statement to Excel", item: `${ORIGIN}${BANK_STATEMENT_PATH}` },
+      { "@type": "ListItem", position: 3, name: page.toolLabel, item: url },
+    ],
+  };
   return (
     `    <script type="application/ld+json">\n${jsonLd(software)}\n    </script>\n` +
-    `    <script type="application/ld+json">\n${jsonLd(faq)}\n    </script>`
+    `    <script type="application/ld+json">\n${jsonLd(faq)}\n    </script>\n` +
+    `    <script type="application/ld+json">\n${jsonLd(breadcrumb)}\n    </script>`
   );
 }
 
 function renderPage(template, slug) {
   const page = PAGES[slug];
-  const canonical = `${ORIGIN}${statementPublicPath(slug)}`;
+  const lang = TURKISH_STATEMENT_SLUGS.has(slug) ? "tr" : "en";
+  const canonical = `${ORIGIN}/statements/${slug}/`;
   let html = template;
 
+  html = replaceOnce(
+    html,
+    /<html lang="[a-z]{2}" class="dark" data-theme="dark">/,
+    `<html lang="${lang}" class="dark" data-theme="dark">`,
+    "html lang"
+  );
   html = replaceOnce(html, /<title>[\s\S]*?<\/title>/, `<title>${escapeHtml(page.title)}</title>`, "title");
   html = replaceOnce(
     html,
@@ -721,6 +745,8 @@ ${renderFaqItems(page)}
         <ul class="related-grid">
 ${renderRelatedLinks(slug)}
           <li><a href="${BANK_STATEMENT_PATH}">All bank statements \u2192 Excel &amp; CSV</a></li>
+          <li><a href="/tools/redact-bank-statement-pdf/">Redact a bank statement PDF</a></li>
+          <li><a href="/verify/">Verify local processing</a></li>
           <li><a href="/">PDF Redactor</a></li>
         </ul>
       </section>

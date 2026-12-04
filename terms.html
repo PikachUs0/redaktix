@@ -1,0 +1,348 @@
+<!DOCTYPE html>
+
+<html lang="en" class="dark" data-theme="dark">
+
+<head>
+  <meta charset="utf-8" />
+  <meta content="width=device-width, initial-scale=1.0" name="viewport" />
+  <title>Terms of Service — Redaktix</title>
+  <meta name="description"
+    content="Redaktix Terms of Service: how the free browser-based redaction and bank statement tools work, what the $24 one-time Pro license includes, billing and refund terms, and acceptable use." />
+  <link rel="canonical" href="https://redaktix.com/terms.html" />
+  <meta property="og:type" content="website" />
+  <meta property="og:site_name" content="Redaktix" />
+  <meta property="og:title" content="Terms of Service — Redaktix" />
+  <meta property="og:description"
+    content="The terms that govern Redaktix: free local tools, the $24 one-time Pro license, billing and refunds, acceptable use, and disclaimers." />
+  <meta property="og:url" content="https://redaktix.com/terms.html" />
+  <meta property="og:image" content="https://redaktix.com/icons/icon-512.png" />
+  <meta property="og:image:alt" content="Redaktix logo" />
+  <meta property="og:image:width" content="512" />
+  <meta property="og:image:height" content="512" />
+  <meta name="twitter:card" content="summary" />
+  <meta name="twitter:title" content="Terms of Service — Redaktix" />
+  <meta name="twitter:description"
+    content="The terms that govern Redaktix: free local tools, the $24 one-time Pro license, billing and refunds, acceptable use, and disclaimers." />
+  <meta name="twitter:image" content="https://redaktix.com/icons/icon-512.png" />
+  <meta name="twitter:image:alt" content="Redaktix logo" />
+  <link rel="manifest" href="/manifest.webmanifest" />
+  <meta name="theme-color" content="#0a0f1d" />
+  <link rel="icon" href="/icons/icon-192.png" />
+  <!-- Self-hosted Material Symbols (privacy boundary: no fonts.googleapis.com). -->
+  <link rel="stylesheet" href="/src/css/material-symbols.css" />
+  <link rel="stylesheet" href="/src/css/theme.css" />
+</head>
+
+<body
+  class="bg-[#0B0F19] text-[#F8FAFC] font-inter antialiased min-h-screen flex flex-col justify-between selection:bg-blue-600 selection:text-white">
+  <!-- ==================== NAVIGATION ==================== -->
+  <header class="fixed top-0 left-0 right-0 z-50 bg-[#0B0F19]/80 backdrop-blur-md border-b border-[#1E293B]">
+    <div class="h-16 max-w-[76rem] mx-auto px-4 md:px-8 flex items-center justify-between gap-4">
+      <!-- Brand Logo -->
+      <div class="flex items-center gap-3">
+        <a class="flex items-center gap-2.5 focus:outline-none focus:ring-2 focus:ring-blue-500/30 rounded-lg p-1 transition-transform hover:scale-[1.02]"
+          data-path="home" href="/">
+          <div class="w-8 h-8 flex items-center justify-center shrink-0">
+            <img alt="Redaktix logo" class="w-full h-full object-contain" src="/icons/icon-192.png" />
+          </div>
+          <span class="font-geist text-lg tracking-tight font-semibold text-[#F8FAFC]">Redaktix</span>
+        </a>
+      </div>
+      <!-- Center Navigation Links -->
+      <nav class="hidden lg:flex items-center gap-8 text-sm font-medium">
+        <a class="text-[#94A3B8] hover:text-[#F8FAFC] transition-colors" data-path="product" href="/#product"
+          data-i18n="nav.product">Product</a>
+        <a class="text-[#94A3B8] hover:text-[#F8FAFC] transition-colors" data-path="how-it-works"
+          href="/#how-it-works" data-i18n="nav.how">How It Works</a>
+        <a class="text-[#94A3B8] hover:text-[#F8FAFC] transition-colors" data-path="use-cases"
+          href="/#use-cases" data-i18n="nav.useCases">Use Cases</a>
+        <a class="text-[#94A3B8] hover:text-[#F8FAFC] transition-colors" data-path="security"
+          href="/#security" data-i18n="nav.security">Security</a>
+        <a class="text-[#94A3B8] hover:text-[#F8FAFC] transition-colors" data-i18n="nav.verify" data-path="verify"
+          href="/verify/">Verify</a>
+        <a class="text-[#94A3B8] hover:text-[#F8FAFC] transition-colors" href="/tools/">All Tools</a>
+        <a class="text-[#94A3B8] hover:text-[#F8FAFC] transition-colors" href="/bank-statement-to-excel.html">Bank
+          Statement to Excel</a>
+      </nav>
+      <!-- Right Side Actions -->
+      <div class="flex items-center gap-3" data-pwa-install-mount>
+        <div class="local-processing-anchor">
+          <a id="localProcessingBadge" class="local-processing-badge" href="/security/" data-i18n="badge.local">🟢 100%
+            Local Processing (Zero Data Upload)</a>
+          <div id="localProcessingPopover" class="local-processing-popover" role="dialog" aria-label="Local processing"
+            data-i18n-aria="badge.popover" hidden>
+            <p data-i18n="badge.popover">OCR runs in WebAssembly inside your browser. Recognition stays on this device
+              and does not depend on an external network.</p>
+          </div>
+        </div>
+        <span id="offlineReadyBadge" class="offline-ready-badge" hidden data-i18n="badge.localFirst">100% Local-First
+          Engine</span>
+        <a
+          class="text-sm bg-blue-600 hover:bg-blue-500 text-white font-medium px-4 py-2 rounded-xl shadow-sm transition-all duration-200 flex items-center gap-1.5 focus:outline-none focus:ring-2 focus:ring-blue-400/50"
+          data-path="register" href="/editor.html">
+          <span data-i18n="nav.tryFree">Try It Free</span>
+        </a>
+        <!-- Mobile Menu Toggle Button -->
+        <button aria-label="Toggle navigation menu" data-i18n-aria="nav.menu"
+          class="lg:hidden w-10 h-10 rounded-xl bg-[#172033] border border-[#1E293B] text-[#94A3B8] hover:text-[#F8FAFC] flex items-center justify-center transition-colors focus:outline-none"
+          id="mobileMenuBtn">
+          <span translate="no" class="material-symbols-outlined text-[22px]" aria-hidden="true">menu</span>
+        </button>
+      </div>
+    </div>
+    <!-- Mobile Dropdown Navigation -->
+    <div class="hidden lg:hidden bg-[#0F172A] border-b border-[#1E293B] px-6 py-4 space-y-3" id="mobileMenu">
+      <a class="block text-sm text-[#94A3B8] hover:text-[#F8FAFC] py-1.5 font-medium" href="/#product"
+        data-i18n="nav.product">Product</a>
+      <a class="block text-sm text-[#94A3B8] hover:text-[#F8FAFC] py-1.5 font-medium" href="/#how-it-works"
+        data-i18n="nav.how">How It Works</a>
+      <a class="block text-sm text-[#94A3B8] hover:text-[#F8FAFC] py-1.5 font-medium" href="/#use-cases"
+        data-i18n="nav.useCases">Use Cases</a>
+      <a class="block text-sm text-[#94A3B8] hover:text-[#F8FAFC] py-1.5 font-medium" href="/#security"
+        data-i18n="nav.security">Security</a>
+      <a class="block text-sm text-[#94A3B8] hover:text-[#F8FAFC] py-1.5 font-medium" href="/verify/"
+        data-i18n="nav.verify">Verify</a>
+      <a class="block text-sm text-[#94A3B8] hover:text-[#F8FAFC] py-1.5 font-medium" href="/tools/">All Tools</a>
+      <a class="block text-sm text-[#94A3B8] hover:text-[#F8FAFC] py-1.5 font-medium"
+        href="/bank-statement-to-excel.html">Bank Statement to Excel</a>
+      <div class="pt-3 border-t border-[#1E293B]">
+        <a class="inline-flex text-xs bg-blue-600 text-white px-3 py-1.5 rounded-lg font-medium" href="/editor.html"
+          data-i18n="nav.tryFree">Try It Free</a>
+      </div>
+    </div>
+  </header>
+
+  <!-- ==================== TERMS OF SERVICE ==================== -->
+  <main class="w-full pt-16 bg-[#0B0F19] flex-grow">
+    <section class="pt-12 pb-16 lg:pt-16 lg:pb-20">
+      <div class="max-w-3xl mx-auto px-4 md:px-8">
+        <p class="text-xs font-mono uppercase tracking-widest text-blue-400 font-semibold">Trust &amp; Legal</p>
+        <h1 class="font-geist text-3xl md:text-4xl text-[#F8FAFC] font-semibold tracking-tight mt-2">Terms of Service</h1>
+        <p class="text-sm text-[#94A3B8] mt-3 font-mono">Last updated: December 5, 2026</p>
+
+        <div class="mt-10 space-y-8 text-[15px] leading-relaxed text-[#94A3B8]">
+          <section>
+            <h2 class="font-geist text-xl text-[#F8FAFC] font-semibold mb-3">1. Agreement</h2>
+            <p>
+              These terms govern your use of Redaktix
+              (<a class="text-blue-400 hover:text-blue-300 underline" href="https://redaktix.com">https://redaktix.com</a>)
+              and its browser-based tools for redacting sensitive data from PDFs and screenshots and for converting bank
+              statement PDFs. By using the site you agree to these terms. If you do not agree, do not use the service.
+              Questions can be sent to
+              <a class="text-blue-400 hover:text-blue-300 underline" href="mailto:support@redaktix.com">support@redaktix.com</a>.
+            </p>
+          </section>
+
+          <section>
+            <h2 class="font-geist text-xl text-[#F8FAFC] font-semibold mb-3">2. What the service is</h2>
+            <p>
+              Redaktix runs in your browser. Redaction, OCR, PDF parsing, and bank statement conversion execute locally
+              on your device; your files are not uploaded to a Redaktix server. The free tools are provided as-is. You
+              are responsible for checking every output before you rely on it, share it, or file it.
+            </p>
+          </section>
+
+          <section>
+            <h2 class="font-geist text-xl text-[#F8FAFC] font-semibold mb-3">3. Accounts and license</h2>
+            <p>
+              No account is required to use the free tools. The optional Pro license unlocks additional features in the
+              same local application. A Pro license is personal to the purchaser and may be used on the devices you
+              personally operate. You may not resell, sublicense, or redistribute the license key.
+            </p>
+          </section>
+
+          <section>
+            <h2 class="font-geist text-xl text-[#F8FAFC] font-semibold mb-3">4. Pricing, billing, and refunds</h2>
+            <ul class="list-disc pl-5 space-y-2">
+              <li><strong class="text-[#F8FAFC]">One-time purchase.</strong> The Pro license is a single payment of
+                <strong class="text-[#F8FAFC]">US$24</strong>. It is not a subscription, it does not renew, and there
+                are no recurring charges.</li>
+              <li><strong class="text-[#F8FAFC]">What Pro unlocks.</strong> Batch multi-file processing, full Excel/CSV
+                export, and priority local OCR in the same browser-only engine. Core redaction on the free tier remains
+                available at no cost.</li>
+              <li><strong class="text-[#F8FAFC]">Payment.</strong> Purchases are completed through our payment
+                processor. Your payment details are handled by the processor, not stored by Redaktix.</li>
+              <li><strong class="text-[#F8FAFC]">Refunds.</strong> If the Pro license does not work for you, email
+                <a class="text-blue-400 hover:text-blue-300 underline" href="mailto:support@redaktix.com">support@redaktix.com</a>
+                within <strong class="text-[#F8FAFC]">14 days</strong> of purchase and we will issue a full refund. After
+                14 days, sales are final except where a refund is required by applicable law. Refunds are returned to the
+                original payment method.</li>
+              <li><strong class="text-[#F8FAFC]">Price changes.</strong> We may change prices for future purchases;
+                changes never affect a license you have already bought.</li>
+            </ul>
+          </section>
+
+          <section>
+            <h2 class="font-geist text-xl text-[#F8FAFC] font-semibold mb-3">5. Acceptable use</h2>
+            <p>
+              You agree not to use Redaktix to break the law, to process data you have no right to handle, to attempt to
+              disrupt or reverse-engineer the service for competitive resale, or to misrepresent redacted output as
+              certified, court-approved, or guaranteed compliant. Redaktix is a tool, not legal advice.
+            </p>
+          </section>
+
+          <section>
+            <h2 class="font-geist text-xl text-[#F8FAFC] font-semibold mb-3">6. Your content and results</h2>
+            <p>
+              You keep all rights to the documents you process. Because processing happens on your device, we never
+              receive your files. You are solely responsible for reviewing the output for completeness and accuracy. No
+              automated detector is perfect; always confirm that sensitive data was removed before you share a file.
+            </p>
+          </section>
+
+          <section>
+            <h2 class="font-geist text-xl text-[#F8FAFC] font-semibold mb-3">7. Disclaimers</h2>
+            <p>
+              The service is provided "as is" and "as available" without warranties of any kind, express or implied,
+              including fitness for a particular purpose and non-infringement. We do not warrant that detection will be
+              complete or error-free, or that the service will be uninterrupted.
+            </p>
+          </section>
+
+          <section>
+            <h2 class="font-geist text-xl text-[#F8FAFC] font-semibold mb-3">8. Limitation of liability</h2>
+            <p>
+              To the maximum extent permitted by law, Redaktix is not liable for indirect, incidental, special, or
+              consequential damages, or for lost profits or data, arising from your use of the service. Our total
+              liability for any claim is limited to the amount you paid us for the Pro license, if any.
+            </p>
+          </section>
+
+          <section>
+            <h2 class="font-geist text-xl text-[#F8FAFC] font-semibold mb-3">9. Changes to the service and terms</h2>
+            <p>
+              We may update the service and these terms as the product evolves. Material changes will be reflected in the
+              "Last updated" date above. Continued use after a change means you accept the updated terms.
+            </p>
+          </section>
+
+          <section>
+            <h2 class="font-geist text-xl text-[#F8FAFC] font-semibold mb-3">10. Contact</h2>
+            <p>
+              For billing, licensing, or legal questions, email
+              <a class="text-blue-400 hover:text-blue-300 underline" href="mailto:support@redaktix.com">support@redaktix.com</a>.
+              See also our
+              <a class="text-blue-400 hover:text-blue-300 underline" href="/privacy.html">Privacy Policy</a>.
+            </p>
+          </section>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <!-- ==================== FOOTER ==================== -->
+  <footer class="w-full bg-[#0B0F19] border-t border-[#1E293B] mt-auto">
+    <div class="max-w-[76rem] mx-auto px-4 md:px-8 py-12">
+      <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-12 gap-8 pb-12 border-b border-[#1E293B]">
+        <!-- Brand column -->
+        <div class="lg:col-span-4 flex flex-col gap-4">
+          <div class="flex items-center gap-2.5">
+            <div class="w-7 h-7 flex items-center justify-center shrink-0">
+              <img alt="Redaktix logo" class="w-full h-full object-contain" src="/icons/icon-192.png" />
+            </div>
+            <span class="font-geist text-lg font-semibold text-[#F8FAFC]">Redaktix</span>
+          </div>
+          <p class="text-sm text-[#94A3B8] max-w-sm leading-relaxed" data-i18n="footer.blurb">
+            Privacy-first screenshot sharing for modern teams.
+          </p>
+          <div
+            class="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-emerald-950/60 border border-emerald-500/30 text-emerald-300 font-mono text-xs max-w-fit">
+            <span class="w-1.5 h-1.5 rounded-full bg-emerald-400"></span>
+            <span data-i18n="footer.localNote">Images are processed locally and never uploaded.</span>
+          </div>
+        </div>
+        <!-- Links: Product -->
+        <div class="lg:col-span-4 flex flex-col gap-3 text-sm">
+          <span class="text-xs font-mono uppercase tracking-wider text-[#F8FAFC] font-semibold"
+            data-i18n="nav.product">Product</span>
+          <a class="text-[#94A3B8] hover:text-[#F8FAFC] transition-colors" data-path="product" href="/#product"
+            data-i18n="footer.overview">Product Overview</a>
+          <a class="text-[#94A3B8] hover:text-[#F8FAFC] transition-colors" data-path="how-it-works" href="/#how-it-works"
+            data-i18n="nav.how">How It Works</a>
+          <a class="text-[#94A3B8] hover:text-[#F8FAFC] transition-colors" data-path="use-cases" href="/#use-cases"
+            data-i18n="nav.useCases">Use Cases</a>
+          <a class="text-[#94A3B8] hover:text-[#F8FAFC] transition-colors" href="/#pricing">Pricing</a>
+          <a class="text-[#94A3B8] hover:text-[#F8FAFC] transition-colors" href="/tools/">All Privacy Tools</a>
+          <a class="text-[#94A3B8] hover:text-[#F8FAFC] transition-colors"
+            href="/bank-statement-to-excel.html">Bank Statement to Excel</a>
+          <a class="text-[#94A3B8] hover:text-[#F8FAFC] transition-colors"
+            href="/tools/redact-bank-statement-pdf/">Redact a Bank Statement PDF</a>
+          <a class="text-[#94A3B8] hover:text-[#F8FAFC] transition-colors"
+            href="/tools/kvkk-uyumlu-pdf-karartma/">KVKK Uyumlu PDF Karartma</a>
+        </div>
+        <!-- Links: Trust & Legal -->
+        <div class="lg:col-span-4 flex flex-col gap-3 text-sm">
+          <span class="text-xs font-mono uppercase tracking-wider text-[#F8FAFC] font-semibold"
+            data-i18n="footer.trust">Trust &amp; Legal</span>
+          <a class="text-[#94A3B8] hover:text-[#F8FAFC] transition-colors" data-path="security" href="/security/"
+            data-i18n="footer.security">Security Proof</a>
+          <a class="text-[#94A3B8] hover:text-[#F8FAFC] transition-colors" data-i18n="footer.verify" data-path="verify" href="/verify/">Verify It Yourself</a>
+          <a class="text-[#94A3B8] hover:text-[#F8FAFC] transition-colors" href="/privacy.html"
+            data-i18n="legal.privacy">Privacy Policy</a>
+          <a class="text-[#94A3B8] hover:text-[#F8FAFC] transition-colors" href="/terms.html"
+            data-i18n="legal.terms">Terms of Service</a>
+          <a class="text-[#94A3B8] hover:text-[#F8FAFC] transition-colors"
+            href="mailto:support@redaktix.com">support@redaktix.com</a>
+        </div>
+      </div>
+      <!-- Popular redaction tool pages (internal linking hub) -->
+      <section class="pt-10 pb-10" aria-labelledby="popularRedactionTools">
+        <div class="flex items-center justify-between gap-4 mb-4">
+          <h2 id="popularRedactionTools"
+            class="text-xs font-mono uppercase tracking-wider text-[#F8FAFC] font-semibold">Popular Redaction Tools
+          </h2>
+          <a class="text-xs font-mono text-blue-400 hover:text-blue-300 transition-colors" href="/tools/">View all
+            tools →</a>
+        </div>
+        <ul class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-x-8 gap-y-3 text-sm">
+          <li><a class="text-[#94A3B8] hover:text-[#F8FAFC] transition-colors" href="/tools/hide-api-key/">Hide an API key
+              in a screenshot</a></li>
+          <li><a class="text-[#94A3B8] hover:text-[#F8FAFC] transition-colors" href="/tools/blur-email/">Blur an email
+              address in a screenshot</a></li>
+          <li><a class="text-[#94A3B8] hover:text-[#F8FAFC] transition-colors" href="/tools/redact-phone-number/">Redact a
+              phone number in a screenshot</a></li>
+          <li><a class="text-[#94A3B8] hover:text-[#F8FAFC] transition-colors" href="/tools/hide-ip-address/">Hide an IP
+              address in a screenshot</a></li>
+          <li><a class="text-[#94A3B8] hover:text-[#F8FAFC] transition-colors" href="/tools/redact-credit-card/">Redact a
+              credit card number in a screenshot</a></li>
+          <li><a class="text-[#94A3B8] hover:text-[#F8FAFC] transition-colors" href="/tools/hide-jwt-token/">Hide a JWT in
+              a screenshot</a></li>
+          <li><a class="text-[#94A3B8] hover:text-[#F8FAFC] transition-colors" href="/tools/redact-ssn-from-pdf/">Redact
+              SSN from a PDF (local, flattened)</a></li>
+          <li><a class="text-[#94A3B8] hover:text-[#F8FAFC] transition-colors"
+              href="/tools/anonymize-w2-tax-form/">Anonymize a W-2 tax form</a></li>
+          <li><a class="text-[#94A3B8] hover:text-[#F8FAFC] transition-colors" href="/tools/blur-routing-number/">Blur a
+              bank routing number</a></li>
+          <li><a class="text-[#94A3B8] hover:text-[#F8FAFC] transition-colors" href="/tools/redact-iban-from-pdf/">Redact
+              IBAN from a PDF</a></li>
+          <li><a class="text-[#94A3B8] hover:text-[#F8FAFC] transition-colors"
+              href="/tools/hipaa-compliant-pdf-redactor/">HIPAA-compliant PDF redactor</a></li>
+          <li><a class="text-[#94A3B8] hover:text-[#F8FAFC] transition-colors"
+              href="/tools/remove-pdf-metadata-for-court/">Remove PDF metadata for court filing</a></li>
+          <li><a class="text-[#94A3B8] hover:text-[#F8FAFC] transition-colors"
+              href="/tools/redact-ein-from-tax-documents/">Redact EIN from tax documents</a></li>
+          <li><a class="text-[#94A3B8] hover:text-[#F8FAFC] transition-colors"
+              href="/tools/gdpr-pdf-redaction-tool/">GDPR PDF redaction tool</a></li>
+          <li><a class="text-[#94A3B8] hover:text-[#F8FAFC] transition-colors"
+              href="/tools/redact-bank-statement-pdf/">Redact a bank statement PDF</a></li>
+          <li><a class="text-[#94A3B8] hover:text-[#F8FAFC] transition-colors"
+              href="/tools/kvkk-uyumlu-pdf-karartma/">KVKK uyumlu PDF karartma</a></li>
+        </ul>
+      </section>
+      <div class="pt-8 flex flex-col sm:flex-row items-center justify-between gap-4 text-xs text-[#94A3B8]">
+        <p data-i18n="footer.copy">© 2026 Redaktix Inc. All rights reserved.</p>
+        <div class="flex items-center gap-4">
+          <span class="font-mono text-emerald-400 flex items-center gap-1.5">
+            <span class="w-1.5 h-1.5 rounded-full bg-emerald-400"></span>
+            <span data-i18n="security.badge">Zero Cloud Uplink Architecture</span>
+          </span>
+        </div>
+      </div>
+    </div>
+  </footer>
+
+  <script type="module" src="/src/js/theme.js"></script>
+  <script type="module" src="/src/js/landing.js"></script>
+</body>
+
+</html>

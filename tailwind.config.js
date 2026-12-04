@@ -4,6 +4,8 @@ export default {
   content: [
     "./index.html",
     "./editor.html",
+    "./privacy.html",
+    "./terms.html",
     "./src/**/*.{js,html}",
   ],
   theme: {
