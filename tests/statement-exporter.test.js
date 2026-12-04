@@ -124,6 +124,72 @@ describe('statement-exporter — CSV builders', () => {
   });
 });
 
+describe('statement-exporter — description hygiene & pending rows', () => {
+  it('lifts explicit invoice identifiers into the Xero Reference column', () => {
+    const parsed = makeParsed({
+      transactions: [
+        { ...makeParsed().transactions[0], description: 'AWS Invoice #8842' },
+      ],
+    });
+
+    const lines = toLines(buildAccountingCsv(parsed, 'xero'));
+    assert.equal(
+      lines[1],
+      '2024-01-03,500,AWS Invoice #8842,AWS Invoice #8842,8842',
+    );
+  });
+
+  it('prefers an explicit reference and drops a redundant trailing type token', () => {
+    const parsed = makeParsed({
+      transactions: [
+        {
+          ...makeParsed().transactions[1],
+          description: 'Coffee Shop - DEBIT',
+          reference: 'BATCH-77',
+        },
+        {
+          ...makeParsed().transactions[2],
+          description: 'Payment to CDR',
+        },
+      ],
+    });
+
+    const lines = toLines(buildAccountingCsv(parsed, 'xero'));
+    // Trailing " - DEBIT" is redundant with the structured amount column.
+    assert.equal(lines[1], '2024-01-05,-12.5,Coffee Shop - DEBIT,Coffee Shop,BATCH-77');
+    // "CDR" is part of the payee, not a column type token — must be preserved.
+    assert.equal(lines[2], '2024-01-10,-362,Payment to CDR,Payment to CDR,');
+  });
+
+  it('prefixes pending rows in QuickBooks, Wave, and Xero exports', () => {
+    const parsed = makeParsed({
+      transactions: [
+        { ...makeParsed().transactions[1], description: 'Fuel Station', status: 'pending' },
+      ],
+    });
+
+    const quickbooks = toLines(buildAccountingCsv(parsed, 'quickbooks'));
+    assert.equal(quickbooks[1], '2024-01-05,Pending: Fuel Station,-12.5');
+
+    const wave = toLines(buildAccountingCsv(parsed, 'wave'));
+    assert.equal(wave[1], '2024-01-05,Pending: Fuel Station,-12.5');
+
+    const xero = toLines(buildAccountingCsv(parsed, 'xero'));
+    assert.equal(xero[1], '2024-01-05,-12.5,Fuel Station,Pending: Fuel Station,');
+  });
+
+  it('reports pending status in the clean CSV without touching the math', () => {
+    const parsed = makeParsed({
+      transactions: [
+        { ...makeParsed().transactions[1], status: 'pending' },
+      ],
+    });
+
+    const lines = toLines(buildCleanCsv(parsed));
+    assert.equal(lines[1], '2024-01-05,Coffee Shop,12.5,0,-12.5,1487.5,pending,0');
+  });
+});
+
 describe('statement-exporter — workbooks', () => {
   it('buildWorkbookBuffer round-trips Transactions and Summary sheets', () => {
     const buffer = buildWorkbookBuffer(makeParsed(), { fileName: 'january.pdf' });

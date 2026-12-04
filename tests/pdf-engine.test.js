@@ -18,7 +18,11 @@ import {
   aggregatePdfDetections,
   tagDetectionsWithPage,
 } from "../src/lib/pdfEngine.js";
-import { extractEmailCandidates, isValidIban } from "../src/js/sensitive-detectors.js";
+import {
+  extractEmailCandidates,
+  getMatchBoundingBoxes,
+  isValidIban,
+} from "../src/js/sensitive-detectors.js";
 import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -97,6 +101,131 @@ describe("pdfEngine helpers", () => {
     assert.equal(words[0].bbox.y, 20);
     assert.ok(words[0].bbox.width > 0);
     assert.ok(words[1].bbox.x > words[0].bbox.x);
+  });
+
+  it("uses measured prefix widths so proportional-font substring boxes do not drift right", () => {
+    // Deliberately proportional: wide capitals/digits, narrow i/l and space.
+    const measureText = (value) => [...String(value)].reduce((sum, char) => {
+      if (/[A-Z0-9]/.test(char)) return sum + 10;
+      if (/[il\s]/.test(char)) return sum + 4;
+      return sum + 6;
+    }, 0);
+    const text = "Beneficiary IBAN: TR640006100519786457841326";
+    const bbox = { x: 100, y: 50, width: 300, height: 20 };
+    const prefix = "Beneficiary IBAN: ";
+    const expectedX = bbox.x + bbox.width * (measureText(prefix) / measureText(text));
+    const uniformX = bbox.x + bbox.width * (text.indexOf("TR64") / text.length);
+
+    const words = splitTextItemIntoWords(text, bbox, {
+      lineId: "pdf-0",
+      lineIndex: 0,
+      measureText,
+      horizontalPad: 0,
+    });
+    const token = words.find((word) => word.text === "TR640006100519786457841326");
+    assert.ok(token);
+    assert.ok(uniformX - expectedX > 5, "fixture must expose uniform vs measured drift");
+    assert.ok(Math.abs(token.bbox.x - expectedX) < 0.5, "box starts at the measured prefix width");
+    assert.ok(token.bbox.x < uniformX, "box must not drift right into the token");
+
+    // pdfTextContentToOcrResult must thread the measure function through.
+    const result = pdfTextContentToOcrResult(
+      {
+        items: [
+          {
+            str: text,
+            transform: [12, 0, 0, 12, 40, 140],
+            width: 400,
+            height: 12,
+            hasEOL: true,
+          },
+        ],
+      },
+      { transform: [1, 0, 0, -1, 0, 220], scale: 1 },
+      { measureText, horizontalPad: 0 }
+    );
+    const wired = result.words.find((word) => word.text === "TR640006100519786457841326");
+    assert.ok(wired);
+    const wiredExpected = 40 + 400 * (measureText(prefix) / measureText(text));
+    assert.ok(Math.abs(wired.bbox.x - wiredExpected) < 0.75);
+  });
+
+  it("adds a small horizontal safety pad around split PDF word boxes", () => {
+    const measureText = (value) => String(value).length * 10;
+    const text = "IBAN: TR330006100519786457841326";
+    const bbox = { x: 20, y: 10, width: 300, height: 14 };
+    const noPad = splitTextItemIntoWords(text, bbox, {
+      lineId: "pdf-0",
+      lineIndex: 0,
+      measureText,
+      horizontalPad: 0,
+    });
+    const padded = splitTextItemIntoWords(text, bbox, {
+      lineId: "pdf-0",
+      lineIndex: 0,
+      measureText,
+      horizontalPad: 2,
+    });
+    const bare = noPad.find((word) => word.text.startsWith("TR33"));
+    const safe = padded.find((word) => word.text.startsWith("TR33"));
+    assert.ok(bare && safe);
+    assert.ok(safe.bbox.x <= bare.bbox.x - 1.9);
+    assert.ok(safe.bbox.x + safe.bbox.width >= bare.bbox.x + bare.bbox.width + 1.9);
+  });
+
+  it("maps rotated (90° / 270°) PDF text items into axis-aligned boxes", () => {
+    const viewport = { transform: [2, 0, 0, -2, 0, 400], scale: 2 };
+    // 90°: tx = [0, -28, -28, 0, 80, 120] -> advance down, glyph ascent to the left.
+    const ninety = textItemToViewportBBox(
+      { transform: [0, 14, -14, 0, 40, 140], width: 100, height: 14 },
+      viewport,
+      undefined,
+      { padRatio: 0 }
+    );
+    assert.ok(ninety);
+    assert.equal(ninety.width, 28);
+    assert.equal(ninety.height, 200);
+    assert.equal(ninety.x, 80 - 28 * 0.8);
+    assert.equal(ninety.y, 120 - 200);
+
+    // 270°: tx = [0, 28, 28, 0, 80, 120] -> advance down, glyph ascent to the right.
+    const twoSeventy = textItemToViewportBBox(
+      { transform: [0, -14, 14, 0, 40, 140], width: 100, height: 14 },
+      viewport,
+      undefined,
+      { padRatio: 0 }
+    );
+    assert.ok(twoSeventy);
+    assert.equal(twoSeventy.width, 28);
+    assert.equal(twoSeventy.height, 200);
+    assert.equal(twoSeventy.x, 80);
+    assert.equal(twoSeventy.y, 120);
+  });
+
+  it("splits vertical sidebar text into words grouped on the rotated baseline", () => {
+    const result = pdfTextContentToOcrResult(
+      {
+        items: [
+          {
+            str: "SIDEBAR AUDIT TRACE | SSN: 555-12-3456",
+            transform: [0, 12, -12, 0, 40, 140],
+            width: 300,
+            height: 12,
+            hasEOL: true,
+          },
+        ],
+      },
+      { transform: [1, 0, 0, -1, 0, 220], scale: 1 }
+    );
+    const ssnWord = result.words.find((word) => word.text === "555-12-3456");
+    assert.ok(ssnWord, "rotated token must be extracted");
+    assert.ok(ssnWord.bbox.width < ssnWord.bbox.height, "vertical word box is tall and narrow");
+    assert.equal(result.lines.length, 1, "rotated words stay on one baseline");
+    assert.match(result.lines[0].text, /SSN:\s+555-12-3456/);
+
+    const box = getMatchBoundingBoxes(result.words, "555-12-3456");
+    assert.ok(box, "rotated redaction box must be found");
+    assert.ok(box.x1 - box.x0 < box.y1 - box.y0, "redaction box follows vertical text");
   });
 
   it("builds OCR words/lines from getTextContent-like items for detectors", () => {

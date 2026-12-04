@@ -12,12 +12,22 @@ import { fileURLToPath } from "node:url";
 import { createCanvas } from "@napi-rs/canvas";
 import { PDFDocument, StandardFonts, rgb } from "pdf-lib";
 import {
+  PDF_EXPORT_MAX_CANVAS_DIMENSION,
+  PDF_EXPORT_MAX_CANVAS_PIXELS,
+  PDF_EXPORT_SCALE,
   createRedactedPdfFileName,
   exportRedactedPdf,
   normalizeRedactionsByPage,
   redactionFillColor,
+  rescaleRedactions,
+  resolveExportScale,
 } from "../src/lib/pdfExport.js";
-import { loadPdfDocument, renderPdfPage, setPdfWorkerSrc } from "../src/lib/pdfEngine.js";
+import {
+  extractPdfPageContent,
+  loadPdfDocument,
+  renderPdfPage,
+  setPdfWorkerSrc,
+} from "../src/lib/pdfEngine.js";
 import { createRedactedFileName } from "../src/js/export-clean.js";
 
 setPdfWorkerSrc(
@@ -114,6 +124,49 @@ describe("pdfExport helpers", () => {
     assert.equal(createRedactedFileName("../Statement Q1.exe", new Date("2026-11-11T09:08:07Z")), "redacted-20261111-090807.png");
   });
 
+  it("targets 300 DPI (300 / 72) by default", () => {
+    assert.ok(Math.abs(PDF_EXPORT_SCALE - 300 / 72) < 1e-12);
+    assert.ok(Math.abs(resolveExportScale(595.28, 841.89) - 300 / 72) < 1e-12);
+    // Explicit scale overrides (tests / callers) are honoured.
+    assert.equal(resolveExportScale(400, 240, { scale: 2 }), 2);
+  });
+
+  it("caps very large pages so export canvases never exceed memory limits", () => {
+    const width = 50000;
+    const height = 50000;
+    const scale = resolveExportScale(width, height);
+    assert.ok(scale > 0 && scale < 300 / 72);
+    assert.ok(width * scale <= PDF_EXPORT_MAX_CANVAS_DIMENSION + 1e-6, "width must stay under the canvas dimension cap");
+    assert.ok(height * scale <= PDF_EXPORT_MAX_CANVAS_DIMENSION + 1e-6, "height must stay under the canvas dimension cap");
+    assert.ok(
+      width * scale * height * scale <= PDF_EXPORT_MAX_CANVAS_PIXELS + 1,
+      "total pixels must stay under the canvas memory cap"
+    );
+  });
+
+  it("rescales redaction boxes into export pixel space and clamps them to the canvas", () => {
+    const [box] = rescaleRedactions(
+      [{ type: "blackout", color: "#000000", x: 10, y: 20, width: 30, height: 40 }],
+      3,
+      3,
+      { width: 400, height: 400 }
+    );
+    assert.deepEqual(
+      { x: box.x, y: box.y, width: box.width, height: box.height },
+      { x: 30, y: 60, width: 90, height: 120 }
+    );
+    assert.equal(box.type, "blackout");
+
+    const [clamped] = rescaleRedactions(
+      [{ type: "blackout", x: 380, y: 380, width: 40, height: 40 }],
+      2,
+      2,
+      { width: 400, height: 400 }
+    );
+    assert.ok(clamped.x + clamped.width <= 400, "scaled box must not spill past the canvas");
+    assert.ok(clamped.y + clamped.height <= 400, "scaled box must not spill past the canvas");
+  });
+
   it("rejects empty input instead of silently exporting nothing", async () => {
     await assert.rejects(() => exportRedactedPdf({ pdfBytes: new Uint8Array() }), /PDF bytes are required/);
     await assert.rejects(() => exportRedactedPdf({}), /PDF bytes are required/);
@@ -164,6 +217,93 @@ describe("pdfExport generation", () => {
     else sourcePdf.cleanup?.();
   });
 
+  it("renders every page at the 300 DPI export scale by default", async () => {
+    const sourceBytes = await buildFixturePdf();
+    const sourcePdf = await loadPdfDocument(sourceBytes);
+    const requestedScales = [];
+
+    await exportRedactedPdf({
+      pdfBytes: sourceBytes,
+      createCanvas: (width, height) => createCanvas(width, height),
+      canvasDeps: { createElement: napiCreateElement },
+      renderPage: async (pageNumber, scale) => {
+        requestedScales.push(scale);
+        const rendered = await renderPdfPage(sourcePdf, pageNumber, {
+          scale,
+          createCanvas: (width, height) => createCanvas(width, height),
+        });
+        return {
+          canvas: rendered.canvas,
+          width: rendered.canvas.width,
+          height: rendered.canvas.height,
+        };
+      },
+    });
+
+    assert.equal(requestedScales.length, 2);
+    for (const scale of requestedScales) {
+      assert.ok(
+        Math.abs(scale - 300 / 72) < 1e-12,
+        `pages must render at 300 DPI (300 / 72) by default, got ${scale}`
+      );
+    }
+
+    if (typeof sourcePdf.destroy === "function") await sourcePdf.destroy();
+    else sourcePdf.cleanup?.();
+  });
+
+  it("scales editor-scale redaction boxes into the high-DPI export canvas", async () => {
+    const sourceBytes = await buildFixturePdf();
+    const sourcePdf = await loadPdfDocument(sourceBytes);
+    let sample = null;
+
+    await exportRedactedPdf({
+      pdfBytes: sourceBytes,
+      // Editor redactions live in PDF_DEFAULT_SCALE (2x) canvas pixels.
+      sourceScale: 2,
+      redactionsByPage: {
+        1: [{ type: "blackout", color: "#000000", x: 70, y: 90, width: 260, height: 36 }],
+      },
+      createCanvas: (width, height) => createCanvas(width, height),
+      canvasDeps: { createElement: napiCreateElement },
+      encodePng: async (canvas) => {
+        if (!sample) {
+          // Source page is 400x240pt rendered at 2x => 800x480 editor pixels.
+          const scaleX = canvas.width / 800;
+          const scaleY = canvas.height / 480;
+          const insideX = Math.round((70 + 10) * scaleX);
+          const insideY = Math.round((90 + 10) * scaleY);
+          const read = (x, y) => {
+            const [r, g, b] = canvas.getContext("2d").getImageData(x, y, 1, 1).data;
+            return { r, g, b };
+          };
+          sample = {
+            width: canvas.width,
+            height: canvas.height,
+            inside: read(insideX, insideY),
+            outside: read(canvas.width - 20, canvas.height - 20),
+          };
+        }
+        return canvas.toBuffer("image/png");
+      },
+      renderPage: makeRenderPage(sourcePdf),
+    });
+
+    assert.ok(sample, "export must encode the page");
+    assert.ok(
+      sample.width > 400 * 2.5 && sample.width < 400 * 5,
+      `expected a ~4.17x wide export canvas, got ${sample.width}`
+    );
+    assert.deepEqual(sample.inside, { r: 0, g: 0, b: 0 }, "scaled box must still cover the secret text");
+    assert.ok(
+      sample.outside.r > 200 && sample.outside.g > 200 && sample.outside.b > 200,
+      "unredacted area must keep page content"
+    );
+
+    if (typeof sourcePdf.destroy === "function") await sourcePdf.destroy();
+    else sourcePdf.cleanup?.();
+  });
+
   it("builds a brand-new PDF with no text layer, annotations, forms, JS or carried metadata", async () => {
     const sourceBytes = await buildFixturePdf();
     const sourcePdf = await loadPdfDocument(sourceBytes);
@@ -197,7 +337,43 @@ describe("pdfExport generation", () => {
     // No plaintext PII.
     assert.equal(text.includes(SECRET_EMAIL), false, "secret email found in exported bytes");
     assert.equal(text.includes(SECRET_PHONE), false, "secret phone found in exported bytes");
+    // pdf-lib must not stamp its own Producer/Creator into the export.
+    assert.equal(text.includes("pdf-lib"), false, "pdf-lib producer/creator string leaked into the export");
 
+    // Load without pdf-lib's metadata rewrite so getters reflect the real file.
+    const loaded = await PDFDocument.load(out, { updateMetadata: false });
+    for (const getter of ["getTitle", "getAuthor", "getSubject", "getKeywords", "getProducer", "getCreator"]) {
+      assert.equal(loaded[getter](), undefined, `${getter} must be empty in the export`);
+    }
+
+    if (typeof sourcePdf.destroy === "function") await sourcePdf.destroy();
+    else sourcePdf.cleanup?.();
+  });
+
+  it("has zero recoverable text objects (no selectable text layer)", async () => {
+    const sourceBytes = await buildFixturePdf();
+    const sourcePdf = await loadPdfDocument(sourceBytes);
+
+    const out = await exportRedactedPdf({
+      pdfBytes: sourceBytes,
+      redactionsByPage: {
+        1: [{ type: "blackout", color: "#000000", x: 70, y: 90, width: 260, height: 36 }],
+      },
+      createCanvas: (width, height) => createCanvas(width, height),
+      canvasDeps: { createElement: napiCreateElement },
+      renderPage: makeRenderPage(sourcePdf),
+    });
+
+    const exported = await loadPdfDocument(out);
+    for (const page of [1, 2]) {
+      const content = await extractPdfPageContent(exported, page);
+      assert.equal(content.words.length, 0, `page ${page} must have no text words`);
+      assert.equal(content.lines.length, 0, `page ${page} must have no text lines`);
+      assert.equal(content.text, "", `page ${page} must have no extractable text`);
+    }
+
+    if (typeof exported.destroy === "function") await exported.destroy();
+    else exported.cleanup?.();
     if (typeof sourcePdf.destroy === "function") await sourcePdf.destroy();
     else sourcePdf.cleanup?.();
   });

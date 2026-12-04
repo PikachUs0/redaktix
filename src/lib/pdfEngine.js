@@ -159,6 +159,8 @@ export function multiplyTransform(m1, m2) {
 const DEFAULT_PDF_ASCENT_RATIO = 0.8;
 /** Extra vertical pad so highlight rects wrap glyphs instead of skimming the midline. */
 const DEFAULT_PDF_BBOX_PAD_RATIO = 0.14;
+/** Small horizontal safety pad (pt) so split substring boxes never clip the first glyph. */
+const DEFAULT_PDF_WORD_HORIZONTAL_PAD = 1.5;
 
 /**
  * Convert a pdf.js text item into a canvas-space axis-aligned bbox.
@@ -173,7 +175,7 @@ const DEFAULT_PDF_BBOX_PAD_RATIO = 0.14;
  *   padRatio?: number,
  *   styles?: Record<string, { ascent?: number, descent?: number, vertical?: boolean }>,
  * }} [options]
- * @returns {{ x: number, y: number, width: number, height: number } | null}
+ * @returns {{ x: number, y: number, width: number, height: number, vertical: boolean, advanceSign: number } | null}
  */
 export function textItemToViewportBBox(item, viewport, transformFn = multiplyTransform, options = {}) {
   if (!item?.transform || !viewport?.transform) return null;
@@ -196,7 +198,8 @@ export function textItemToViewportBBox(item, viewport, transformFn = multiplyTra
     || Math.hypot(item.transform[0], item.transform[1])
     || 1;
   const widthFromItem = Number(item.width);
-  const width = Number.isFinite(widthFromItem) && widthFromItem > 0
+  // Advance length along the baseline direction (the text's own x-axis).
+  const advance = Number.isFinite(widthFromItem) && widthFromItem > 0
     ? widthFromItem * (fontHeight / textFontSize)
     : Math.max(1, Math.hypot(tx[0], tx[1]));
 
@@ -205,9 +208,41 @@ export function textItemToViewportBBox(item, viewport, transformFn = multiplyTra
     : DEFAULT_PDF_BBOX_PAD_RATIO;
   const pad = fontHeight * padRatio;
   const ascent = fontHeight * ascentRatio;
-  const x = tx[4];
-  const y = tx[5] - ascent - pad;
-  const height = fontHeight + pad * 2;
+
+  // Baseline (advance) and glyph-up unit vectors in canvas space.
+  const advLen = Math.hypot(tx[0], tx[1]);
+  const advX = advLen > 0 ? tx[0] / advLen : 1;
+  const advY = advLen > 0 ? tx[1] / advLen : 0;
+  const upX = tx[2] / fontHeight;
+  const upY = tx[3] / fontHeight;
+  // Rotated (90°/270°) text advances mostly vertically: swap width/height.
+  const vertical = Math.abs(advY) > Math.abs(advX);
+
+  const bx = tx[4];
+  const by = tx[5];
+  const ex = bx + advX * advance;
+  const ey = by + advY * advance;
+
+  let x;
+  let y;
+  let width;
+  let height;
+  if (vertical) {
+    x = Math.min(bx, bx + upX * ascent);
+    width = fontHeight;
+    y = Math.min(by, ey);
+    height = Math.abs(ey - by);
+  } else {
+    x = Math.min(bx, ex);
+    width = Math.abs(ex - bx);
+    y = Math.min(by, by + upY * ascent);
+    height = fontHeight;
+  }
+
+  x -= pad;
+  y -= pad;
+  width += pad * 2;
+  height += pad * 2;
 
   if (![x, y, width, height].every(Number.isFinite)) return null;
   return {
@@ -215,14 +250,26 @@ export function textItemToViewportBBox(item, viewport, transformFn = multiplyTra
     y,
     width: Math.max(1, width),
     height: Math.max(1, height),
+    vertical,
+    advanceSign: Math.sign(advY) || 0,
   };
 }
 
 /**
  * Split a text item into OCR-shaped words (space-delimited) with proportional bboxes.
+ * Prefix widths come from a caller-supplied `measureText` so proportional-font
+ * substrings don't drift right; rotated items lay words out along the baseline.
  * @param {string} text
  * @param {{ x: number, y: number, width: number, height: number }} bbox
- * @param {{ lineId: string, lineIndex: number, confidence?: number }} meta
+ * @param {{
+ *   lineId: string,
+ *   lineIndex: number,
+ *   confidence?: number,
+ *   measureText?: (value: string) => number,
+ *   horizontalPad?: number,
+ *   vertical?: boolean,
+ *   advanceSign?: number,
+ * }} meta
  * @returns {object[]}
  */
 export function splitTextItemIntoWords(text, bbox, meta) {
@@ -233,6 +280,18 @@ export function splitTextItemIntoWords(text, bbox, meta) {
   const confidence = Number.isFinite(Number(meta?.confidence)) ? Number(meta.confidence) : 100;
   const lineId = meta.lineId;
   const lineIndex = meta.lineIndex;
+  const vertical = Boolean(meta?.vertical);
+  const advanceSign = Number(meta?.advanceSign) < 0 ? -1 : Number(meta?.advanceSign) > 0 ? 1 : 0;
+  const horizontalPad = Number.isFinite(Number(meta?.horizontalPad))
+    ? Math.max(0, Number(meta.horizontalPad))
+    : 0;
+  const measure = typeof meta?.measureText === "function" ? meta.measureText : null;
+  const offsetOf = (index) => {
+    if (!measure) return index;
+    const measured = Number(measure(raw.slice(0, index)));
+    return Number.isFinite(measured) && measured >= 0 ? measured : index;
+  };
+
   const parts = [];
   const pattern = /\S+/g;
   let match = pattern.exec(raw);
@@ -242,24 +301,51 @@ export function splitTextItemIntoWords(text, bbox, meta) {
   }
   if (!parts.length) return [];
 
-  const totalChars = Math.max(1, raw.length);
+  // Total advance width: measured when available, otherwise character count.
+  const measuredTotal = measure ? Number(measure(raw)) : NaN;
+  const total = Math.max(1, Number.isFinite(measuredTotal) && measuredTotal > 0 ? measuredTotal : raw.length);
+
   return parts.map((part, wordIndex) => {
-    const startRatio = part.start / totalChars;
-    const endRatio = part.end / totalChars;
-    const x = bbox.x + bbox.width * startRatio;
-    const width = Math.max(1, bbox.width * (endRatio - startRatio));
+    const startRatio = offsetOf(part.start) / total;
+    const endRatio = offsetOf(part.end) / total;
+    let x = bbox.x;
+    let y = bbox.y;
+    let width = bbox.width;
+    let height = bbox.height;
+
+    if (vertical) {
+      // Rotated text: split along the baseline (height), keep the glyph width.
+      height = Math.max(1, bbox.height * (endRatio - startRatio));
+      y = advanceSign < 0
+        ? bbox.y + bbox.height * (1 - endRatio)
+        : bbox.y + bbox.height * startRatio;
+    } else {
+      x = bbox.x + bbox.width * startRatio;
+      width = Math.max(1, bbox.width * (endRatio - startRatio));
+    }
+
+    if (horizontalPad > 0) {
+      x -= horizontalPad;
+      width += horizontalPad * 2;
+      if (vertical) {
+        y -= horizontalPad;
+        height += horizontalPad * 2;
+      }
+    }
+
     return {
       text: part.text,
       confidence,
       bbox: {
         x,
-        y: bbox.y,
-        width,
-        height: bbox.height,
+        y,
+        width: Math.max(1, width),
+        height: Math.max(1, height),
       },
       lineId,
       lineIndex,
       wordIndex,
+      vertical,
       blockIndex: 0,
       paragraphIndex: 0,
       source: "pdf",
@@ -271,12 +357,21 @@ export function splitTextItemIntoWords(text, bbox, meta) {
  * Map pdf.js getTextContent() output into OCR-compatible words + lines.
  * @param {{ items?: object[], styles?: Record<string, object> }} textContent
  * @param {{ transform: number[], scale: number, width?: number, height?: number }} viewport
- * @param {{ transformFn?: Function, styles?: Record<string, object>, padRatio?: number }} [options]
+ * @param {{
+ *   transformFn?: Function,
+ *   styles?: Record<string, object>,
+ *   padRatio?: number,
+ *   measureText?: (value: string) => number,
+ *   horizontalPad?: number,
+ * }} [options]
  * @returns {{ words: object[], lines: object[], text: string }}
  */
 export function pdfTextContentToOcrResult(textContent, viewport, options = {}) {
   const transformFn = options.transformFn || multiplyTransform;
   const styles = options.styles || textContent?.styles || null;
+  const horizontalPad = Number.isFinite(Number(options.horizontalPad))
+    ? Math.max(0, Number(options.horizontalPad))
+    : DEFAULT_PDF_WORD_HORIZONTAL_PAD;
   const items = Array.isArray(textContent?.items) ? textContent.items : [];
   const words = [];
   const lineBuckets = new Map();
@@ -310,6 +405,10 @@ export function pdfTextContentToOcrResult(textContent, viewport, options = {}) {
       lineId,
       lineIndex,
       confidence: 100,
+      measureText: options.measureText,
+      horizontalPad,
+      vertical: bbox.vertical,
+      advanceSign: bbox.advanceSign,
     });
     for (const word of itemWords) {
       words.push(word);
@@ -323,7 +422,8 @@ export function pdfTextContentToOcrResult(textContent, viewport, options = {}) {
     }
   }
 
-  if (lineBuckets.size <= 1 && words.length > 1) {
+  // Rotated words already share one baseline; don't y-cluster them into many lines.
+  if (lineBuckets.size <= 1 && words.length > 1 && !words.some((word) => word.vertical)) {
     lineBuckets.clear();
     for (const word of words) {
       const height = Math.max(1, Number(word.bbox.height) || 1);
@@ -550,6 +650,10 @@ export async function renderPdfPage(pdf, pageNumber, options = {}) {
 
     const context = canvas.getContext("2d", { alpha: false });
     if (!context) throw new Error("Could not create a 2D canvas context for the PDF page.");
+
+    // High-quality image sampling for embedded images at high export scales.
+    context.imageSmoothingEnabled = true;
+    context.imageSmoothingQuality = "high";
 
     const renderTask = pdfPage.render({
       canvasContext: context,

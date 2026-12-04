@@ -391,6 +391,31 @@ describe("grouped secrets", () => {
     assert.equal(email[0].bbox.width, 202);
   });
 
+  it("detects Stripe webhook signing secrets", () => {
+    const webhookSecret = `whsec_${"a1B2c3D4".repeat(4)}`;
+    assert.deepEqual(
+      extractApiTokenCandidates(`stripe webhook signing secret ${webhookSecret}`),
+      [webhookSecret]
+    );
+    assert.deepEqual(extractApiTokenCandidates("whsec_short"), []);
+    assert.deepEqual(extractApiTokenCandidates("whsec_abc123"), []);
+  });
+
+  it("reads a 40-char AWS secret key only when AWS key context is nearby", () => {
+    // 40 chars, only two character kinds, so the generic high-entropy heuristic skips it.
+    const awsSecret = "abcdefghij0123456789abcdefghij0123456789";
+    assert.equal(awsSecret.length, 40);
+    assert.deepEqual(extractApiTokenCandidates(awsSecret), []);
+    assert.deepEqual(
+      extractApiTokenCandidates(`aws_secret_access_key = ${awsSecret}`),
+      [awsSecret]
+    );
+    assert.deepEqual(
+      extractApiTokenCandidates(`AKIAIOSFODNN7EXAMPLE\nsecret: ${awsSecret}`),
+      ["AKIAIOSFODNN7EXAMPLE", awsSecret]
+    );
+  });
+
   it("reads a global IBAN with spaces", () => {
     assert.deepEqual(
       extractIbanCandidates("DE89 3704 0044 0532 0130 00"),
@@ -482,6 +507,15 @@ describe("person names", () => {
     assert.deepEqual(extractPersonNameCandidates("Full Name"), []);
     assert.deepEqual(extractPersonNameCandidates("Name"), []);
     assert.deepEqual(extractPersonNameCandidates("Download Image"), []);
+  });
+  it("does not treat bracketed uppercase tags as person names", () => {
+    assert.deepEqual(extractPersonNameCandidates("[KEEP - Order Reference]"), []);
+    assert.deepEqual(extractPersonNameCandidates("Name: [KEEP - Order Reference]"), []);
+    assert.deepEqual(extractPersonNameCandidates("Name: KEEP Order Reference"), []);
+    assert.deepEqual(extractPersonNameCandidates("Contact Person: KEEP - Order Reference"), []);
+    assert.deepEqual(extractPersonNameCandidates("Customer: [KEEP - Order Reference]"), []);
+    // A real labeled name still works.
+    assert.deepEqual(extractPersonNameCandidates("Name: Daniel Foster"), ["Daniel Foster"]);
   });
 });
 

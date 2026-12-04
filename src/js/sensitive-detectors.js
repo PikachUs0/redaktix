@@ -670,12 +670,14 @@ export function extractApiTokenCandidates(value) {
     /\bapi(?:test|live)[a-z0-9]{8,}\b/gi,
     /\beyJ[A-Za-z0-9_-]+\.eyJ[A-Za-z0-9_-]+\.[A-Za-z0-9_-]+/g,
     /\bsk-(?:proj-|admin-|[A-Za-z0-9]{20,})[A-Za-z0-9_-]+/g,
+    /\bwhsec_[A-Za-z0-9]{24,}\b/g,
     /(?<![A-Z0-9])(?:AKIA|ASIA|AROA|AIDA)[A-Z0-9]{16}(?![A-Z0-9])/g,
   ];
   const matches = [
     ...extractStripeSecrets(value),
     ...patterns.flatMap((pattern) => prepared.match(pattern) || []),
     ...extractConnectionUrlCandidates(value),
+    ...extractContextualAwsSecretKeys(value),
     ...extractAwsSecretKeys(prepared),
     ...extractHighEntropyTokens(prepared),
   ];
@@ -738,7 +740,7 @@ export function extractConnectionUrlCandidates(value) {
 function acceptApiToken(token) {
   const raw = String(token || "");
   const compact = raw.replace(/\s+/g, "");
-  const explicitPrefix = /^(?:sk|pk|rk)_(?:live|test)_|^sk-(?:proj-|admin-)?|^gh[pousr]_|^github_pat_|^api_(?:test|live)_|^eyJ|^(?:AKIA|ASIA|AROA|AIDA)|^(?:mysql|mongodb(?:\+srv)?|redis|amqp|mssql|postgresql):\/\//i.test(compact);
+  const explicitPrefix = /^(?:sk|pk|rk)_(?:live|test)_|^sk-(?:proj-|admin-)?|^gh[pousr]_|^github_pat_|^api_(?:test|live)_|^whsec_|^eyJ|^(?:AKIA|ASIA|AROA|AIDA)|^(?:mysql|mongodb(?:\+srv)?|redis|amqp|mssql|postgresql):\/\//i.test(compact);
   if (/\s/.test(raw) && !explicitPrefix) return false;
   if (compact.length < 16) return false;
   if (/^ghp_/i.test(compact) && compact.length < 24 && !/\d/.test(compact)) return false;
@@ -1001,6 +1003,9 @@ function uniquePersonNames(names) {
 }
 
 function readLabeledPersonName(source, start) {
+  // A bracketed value is a tag/copy placeholder, not a person name.
+  if (/^\s*[[({]/.test(String(source || "").slice(start))) return null;
+
   let index = start;
   const words = [];
 
@@ -1014,6 +1019,11 @@ function readLabeledPersonName(source, start) {
   }
 
   if (!words.length || words.join(" ").length > 48) return null;
+  // An all-caps leading token that isn't a known name is a UI tag like "KEEP".
+  const firstFold = foldTurkish(words[0]);
+  if (/^[A-ZÇĞİÖŞÜ]{2,}$/u.test(words[0]) && !GIVEN_NAMES.has(firstFold) && !SURNAMES.has(firstFold)) {
+    return null;
+  }
   if (words.length === 1 && words[0].length < 3) return null;
   return words.join(" ");
 }
@@ -1522,6 +1532,32 @@ function extractAwsSecretKeys(value) {
     const kinds = [/[a-z]/, /[A-Z]/, /\d/, /[^A-Za-z0-9]/].filter((pattern) => pattern.test(token)).length;
     return kinds >= 3;
   });
+}
+
+/**
+ * AWS secret access keys that only mix two character classes (e.g. lowercase + digits)
+ * are skipped by the entropy heuristics above. Accept them only when AWS key/secret
+ * context appears nearby so we don't flag arbitrary base64-ish blobs.
+ */
+function extractContextualAwsSecretKeys(value) {
+  const source = String(value || "");
+  if (!source) return [];
+  const pattern = /(?<![A-Za-z0-9/+=])[A-Za-z0-9/+=]{40}(?![A-Za-z0-9/+=])/g;
+  const context = /(?:aws[_\s-]*(?:secret[_\s-]*)?access[_\s-]*key|secret[_\s-]*access[_\s-]*key|aws_secret|secret\s*[:=]|AKIA[A-Z0-9]{16})/i;
+  const found = [];
+  let match;
+  while ((match = pattern.exec(source)) !== null) {
+    const token = match[0];
+    if (/\s/.test(token) || isLogIdentifier(token)) continue;
+    const kinds = [/[a-z]/, /[A-Z]/, /\d/, /[^A-Za-z0-9]/].filter((item) => item.test(token)).length;
+    // Three-class tokens are already covered by extractAwsSecretKeys.
+    if (kinds !== 2) continue;
+    const windowStart = Math.max(0, match.index - 80);
+    const windowEnd = Math.min(source.length, match.index + token.length + 80);
+    if (!context.test(source.slice(windowStart, windowEnd))) continue;
+    found.push(token);
+  }
+  return found;
 }
 
 function attachOcrSplitTokenTail(source, token) {

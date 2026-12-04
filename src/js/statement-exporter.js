@@ -9,6 +9,7 @@
 import * as XLSX from 'xlsx';
 import Papa from 'papaparse';
 import JSZip from 'jszip';
+import { extractReference, stripTrailingTypeToken } from './statement-normalize.js';
 
 const CLEAN_COLUMNS = [
   'Date', 'Description', 'Debit', 'Credit', 'Net Amount', 'Balance', 'Status', 'Discrepancy',
@@ -35,9 +36,22 @@ function cleanRow(tx) {
     money(tx.credit),
     money(tx.netAmount),
     tx.balance == null ? '' : money(tx.balance),
-    tx.balanceStatus ?? '',
+    tx.status || tx.balanceStatus || '',
     tx.discrepancy == null ? '' : money(tx.discrepancy),
   ];
+}
+
+/**
+ * Accounting-friendly description/reference pair.
+ * Pending rows are flagged in the description; explicit reference identifiers
+ * are lifted into their own field and redundant trailing type tokens dropped.
+ */
+function accountingFields(tx) {
+  const base = String(tx.description ?? '').replace(/\s+/g, ' ').trim();
+  const cleaned = stripTrailingTypeToken(base);
+  const description = tx.status === 'pending' ? `Pending: ${cleaned}` : cleaned;
+  const reference = String(tx.reference ?? '').trim() || extractReference(base);
+  return { description, payee: base, reference };
 }
 
 function toCsv(fields, data) {
@@ -93,21 +107,27 @@ export function buildAccountingCsv(parsed, template = 'quickbooks') {
   const kind = String(template).toLowerCase();
 
   if (kind === 'xero') {
-    const data = transactions.map((tx) => [
-      tx.date ?? '',
-      money(tx.netAmount),
-      tx.description ?? '',
-      tx.description ?? '',
-      '',
-    ]);
+    const data = transactions.map((tx) => {
+      const { description, payee, reference } = accountingFields(tx);
+      return [
+        tx.date ?? '',
+        money(tx.netAmount),
+        payee,
+        description,
+        reference,
+      ];
+    });
     return toCsv(XERO_COLUMNS, data);
   }
 
-  const data = transactions.map((tx) => [
-    tx.date ?? '',
-    tx.description ?? '',
-    money(tx.netAmount),
-  ]);
+  const data = transactions.map((tx) => {
+    const { description } = accountingFields(tx);
+    return [
+      tx.date ?? '',
+      description,
+      money(tx.netAmount),
+    ];
+  });
   return toCsv(ACCOUNTING_COLUMNS, data);
 }
 

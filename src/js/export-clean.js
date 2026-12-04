@@ -43,6 +43,9 @@ export function createCleanOutputCanvas(source, deps = {}) {
   const context = canvas.getContext("2d", { alpha: false });
   if (!context) return null;
 
+  // High-quality resampling keeps 8pt–9pt table text and redaction edges crisp.
+  context.imageSmoothingEnabled = true;
+  context.imageSmoothingQuality = "high";
   context.drawImage(image, 0, 0, canvas.width, canvas.height);
   const redactions = Array.isArray(source.redactions) ? source.redactions : [];
   for (const item of redactions) {

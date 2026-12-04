@@ -9765,6 +9765,8 @@ document.addEventListener("DOMContentLoaded", () => {
 
     editorState.isExportingPdf = true;
     setPdfExportProgress({ visible: true, page: 0, pageCount: session.pageCount, progress: 0 });
+    // Fresh 300 DPI page canvases are large; release them as soon as export ends.
+    const freshExportCanvases = [];
 
     try {
       const pdfBytes = await session.file.arrayBuffer();
@@ -9773,20 +9775,19 @@ document.addEventListener("DOMContentLoaded", () => {
       const bytes = await exportRedactedPdf({
         pdfBytes,
         redactionsByPage,
-        scale: session.scale || PDF_DEFAULT_SCALE,
+        // Redaction pixels were captured on canvases rendered at the editor scale.
+        sourceScale: session.scale || PDF_DEFAULT_SCALE,
         onProgress: ({ page, pageCount, progress }) => {
           setPdfExportProgress({ visible: true, page, pageCount, progress });
         },
+        // Always rasterize fresh at the requested (300 DPI) export scale — the
+        // cached editor canvas is low-DPI and would defeat crisp text rendering.
         renderPage: async (pageNumber, scale) => {
-          const cached = session.pageCache.get(pageNumber);
-          if (cached?.canvas) {
-            return {
-              canvas: cached.canvas,
-              width: cached.canvas.width,
-              height: cached.canvas.height,
-            };
-          }
-          const rendered = await renderPdfPage(session.document, pageNumber, { scale });
+          const rendered = await renderPdfPage(session.document, pageNumber, {
+            scale,
+            skipText: true,
+          });
+          freshExportCanvases.push(rendered.canvas);
           return {
             canvas: rendered.canvas,
             width: rendered.canvas.width,
@@ -9812,6 +9813,14 @@ document.addEventListener("DOMContentLoaded", () => {
       console.error("PDF export failed:", error);
       showStatus("The redacted PDF could not be created.", true);
     } finally {
+      for (const canvas of freshExportCanvases) {
+        try {
+          canvas.width = 0;
+          canvas.height = 0;
+        } catch {
+          // ignore
+        }
+      }
       editorState.isExportingPdf = false;
       setPdfExportProgress({ visible: false });
     }

@@ -7,6 +7,7 @@ import * as pdfjsLib from 'pdfjs-dist';
 import {
   round2, detectCurrencySymbol, parseStatementDate,
   parseStatementAmount, isBoilerplateLine, classifyBalanceSummaryLine,
+  isPageHeaderBanner, classifySectionBanner, extractReference,
 } from './statement-normalize.js';
 
 const HEADER_ROLES = [
@@ -128,6 +129,7 @@ export function parseExtractedPages(pages, options = {}) {
   const yTolerance = options.yTolerance ?? 3.5;
   const anchors = { date: null, description: null, debit: null, credit: null, amount: null, balance: null };
   const transactions = [];
+  let pendingSection = false;
   const metadata = {
     pageCount: pages.length,
     openingBalance: null,
@@ -149,6 +151,12 @@ export function parseExtractedPages(pages, options = {}) {
       const dateInfo = findRowDate(row);
 
       if (!dateInfo) {
+        const sectionKind = classifySectionBanner(rowText);
+        if (sectionKind) {
+          pendingSection = sectionKind === 'pending';
+          continue;
+        }
+        if (isPageHeaderBanner(rowText)) continue;
         const header = readHeader(row);
         if (header) {
           for (const role of Object.keys(header)) {
@@ -174,13 +182,19 @@ export function parseExtractedPages(pages, options = {}) {
           if (!metadata.detectedCurrency && amount.currency) metadata.detectedCurrency = amount.currency;
         }
         const { debit, credit, balance } = assignColumns(amounts, anchors);
+        // Posted rows carry a running balance; seeing one ends a pending block.
+        if (pendingSection && balance !== null) pendingSection = false;
         const excluded = [...dateInfo.items, ...amounts.map((amount) => amount.item)];
+        const description = buildDescription(row, excluded);
+        const reference = extractReference(description);
         transactions.push({
           id: `tx-${transactions.length + 1}`,
           pageNumber,
           date: dateInfo.date,
           rawDate: dateInfo.rawDate,
-          description: buildDescription(row, excluded),
+          description,
+          ...(reference ? { reference } : {}),
+          ...(pendingSection ? { status: 'pending' } : {}),
           debit: round2(debit),
           credit: round2(credit),
           netAmount: round2(credit - debit),

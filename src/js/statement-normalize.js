@@ -161,3 +161,82 @@ export function classifyBalanceSummaryLine(text) {
   if (/ending\s+balance|closing\s+balance/i.test(s)) return 'closing';
   return null;
 }
+
+/** Label fields that only appear in repeated page headers / account banners. */
+const PAGE_HEADER_LABELS = [
+  /\baccount\s+(?:holder|number|no\.?|name)\s*:/i,
+  /\brouting(?:\s+(?:number|no\.?))?\s*:/i,
+  /\bstatement\s+(?:period|date|cycle)\s*:/i,
+  /\b(?:iban|swift|bic)\s*:/i,
+  /\bpage\s+\d+\s+of\s+\d+/i,
+];
+
+/**
+ * Recurring page-header / account-banner noise, e.g.
+ * "Account Holder: … | Account Number: … | Routing: …".
+ * Requires either a pipe-separated label band or a page counter so ordinary
+ * transaction text that merely mentions an account number is not dropped.
+ */
+export function isPageHeaderBanner(text) {
+  const s = String(text ?? '').replace(/\s+/g, ' ').trim();
+  if (!s) return false;
+  const hits = PAGE_HEADER_LABELS.filter((re) => re.test(s)).length;
+  if (/\bpage\s+\d+\s+of\s+\d+/i.test(s)) return true;
+  if (s.includes('|') && hits >= 1) return true;
+  return hits >= 2;
+}
+
+const SECTION_BANNERS = [
+  /^account\s+summary$/i,
+  /^pending\s+authori[sz]ations?\b/i,
+  /\bnot\s+yet\s+posted\b/i,
+  /^(?:deposits?|credits?|withdrawals?|debits?)(?:\s+and\s+other\s+(?:deposits?|credits?|withdrawals?|debits?))?$/i,
+  /^other\s+(?:deposits?|credits?|withdrawals?|debits?)$/i,
+  /^electronic\s+(?:deposits?|credits?|withdrawals?|debits?|transactions?)$/i,
+  /^atm\s+(?:withdrawals?|transactions?)$/i,
+  /^daily\s+balance[s]?$/i,
+  /^checks?\s+(?:posted|cleared|paid)$/i,
+  /^posted\s+transactions?$/i,
+];
+
+/**
+ * Section banner that is neither a posted transaction nor a wrapped
+ * description. Pending banners switch the following rows into pending mode.
+ * @returns {'pending'|'section'|null}
+ */
+export function classifySectionBanner(text) {
+  const s = String(text ?? '').replace(/\s+/g, ' ').trim();
+  if (!s) return null;
+  if (/^pending\s+authori[sz]ations?\b/i.test(s) || /\bnot\s+yet\s+posted\b/i.test(s)) {
+    return 'pending';
+  }
+  return SECTION_BANNERS.some((re) => re.test(s)) ? 'section' : null;
+}
+
+const REFERENCE_PATTERN =
+  /\b(?:REF(?:ERENCE)?|INVOICE|INV|BATCH|TICKET|RECEIPT|TRACE)\b\s*(?:ID|NO\.?|NUMBER|#)?\s*[:#-]*\s*([A-Z0-9][A-Z0-9._/-]{0,39})/gi;
+
+/**
+ * Pull an explicit reference / invoice / batch / receipt / trace identifier out
+ * of a description. Returns '' when no identifier-like value is present.
+ */
+export function extractReference(text) {
+  const s = String(text ?? '');
+  if (!s) return '';
+  for (const match of s.matchAll(REFERENCE_PATTERN)) {
+    const value = match[1].replace(/[._/-]+$/, '');
+    if (/\d/.test(value)) return value;
+  }
+  return '';
+}
+
+/**
+ * Drop a trailing all-caps column-type token that merely restates a structured
+ * field (e.g. "Coffee Shop - DEBIT" when the Debit column already carries it).
+ */
+export function stripTrailingTypeToken(description) {
+  const text = String(description ?? '').replace(/\s+/g, ' ').trim();
+  return text
+    .replace(/(?:^|\s)[-–—|·]?\s*(?:DEBIT|CREDIT|DR|CR|AMOUNT|BALANCE)\s*$/, '')
+    .trim() || text;
+}

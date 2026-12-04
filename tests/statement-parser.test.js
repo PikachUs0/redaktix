@@ -245,6 +245,160 @@ describe("parseExtractedPages — multi-page continuation", () => {
   });
 });
 
+describe("parseExtractedPages — recurring page headers", () => {
+  it("drops account banners and statement-period headers from descriptions", () => {
+    const pageOne = {
+      pageNumber: 1,
+      items: [
+        cell("Date", 50, 700),
+        cell("Description", 150, 700),
+        cell("Debit", 350, 700),
+        cell("Credit", 450, 700),
+        cell("Balance", 550, 700),
+        cell("Opening Balance", 50, 680),
+        cell("$1,000.00", 550, 680),
+        cell("11/01/2026", 50, 660),
+        cell("Groceries", 150, 660),
+        cell("$20.00", 350, 660),
+        cell("$980.00", 550, 660),
+      ],
+    };
+
+    const pageTwo = {
+      pageNumber: 2,
+      items: [
+        // Repeated page/account banner — this must never leak into a row.
+        cell("Account Holder: Jane Doe | Account Number: 123456789 | Routing: 021000021", 50, 740),
+        cell("Statement Period: 11/01/2026 - 11/30/2026 | Page 2 of 2", 50, 720),
+        cell("11/02/2026", 50, 700),
+        cell("Salary", 150, 700),
+        cell("$100.00", 450, 700),
+        cell("$1,080.00", 550, 700),
+      ],
+    };
+
+    const result = parseExtractedPages([pageOne, pageTwo]);
+
+    assert.equal(result.transactions.length, 2);
+    const [groceries, salary] = result.transactions;
+
+    assert.equal(groceries.description, "Groceries");
+    assert.equal(salary.description, "Salary");
+    assert.ok(
+      result.transactions.every(
+        (tx) => !/Account Holder|Statement Period|Routing/i.test(tx.description),
+      ),
+    );
+    assert.equal(salary.credit, 100);
+    assert.equal(salary.balance, 1080);
+    assert.equal(salary.balanceStatus, "verified");
+  });
+});
+
+describe("parseExtractedPages — section banners & pending rows", () => {
+  it("keeps pending authorizations out of the previous row and flags them", () => {
+    const page = {
+      pageNumber: 1,
+      items: [
+        cell("Date", 50, 700),
+        cell("Description", 150, 700),
+        cell("Debit", 350, 700),
+        cell("Credit", 450, 700),
+        cell("Balance", 550, 700),
+        cell("Opening Balance", 50, 680),
+        cell("1,000.00", 550, 680),
+        cell("01/05/2026", 50, 660),
+        cell("Rent", 150, 660),
+        cell("100.00", 350, 660),
+        cell("900.00", 550, 660),
+        // Section banner must not be appended to "Rent".
+        cell("PENDING AUTHORIZATIONS (NOT YET POSTED TO BALANCE)", 50, 640),
+        cell("01/06/2026", 50, 620),
+        cell("Pending Fuel", 150, 620),
+        cell("40.00", 350, 620),
+        cell("ACCOUNT SUMMARY", 50, 600),
+      ],
+    };
+
+    const result = parseExtractedPages([page]);
+
+    assert.equal(result.transactions.length, 2);
+    const [rent, pending] = result.transactions;
+
+    assert.equal(rent.description, "Rent");
+    assert.equal(rent.status, undefined);
+    assert.equal(rent.debit, 100);
+    assert.equal(rent.balance, 900);
+    assert.equal(rent.balanceStatus, "verified");
+
+    assert.equal(pending.description, "Pending Fuel");
+    assert.equal(pending.status, "pending");
+    assert.equal(pending.debit, 40);
+    assert.equal(pending.credit, 0);
+    assert.equal(pending.netAmount, -40);
+    assert.equal(pending.balance, null);
+    assert.equal(pending.balanceStatus, "unverified");
+
+    assert.ok(result.transactions.every((tx) => !/PENDING AUTHORIZATIONS|ACCOUNT SUMMARY/.test(tx.description)));
+    assert.equal(result.summary.totalDebit, 140);
+    assert.equal(result.summary.verifiedCount, 1);
+  });
+
+  it("does not treat posted-section banners as row text", () => {
+    const page = {
+      pageNumber: 1,
+      items: [
+        cell("Date", 50, 700),
+        cell("Description", 150, 700),
+        cell("Debit", 350, 700),
+        cell("Credit", 450, 700),
+        cell("Balance", 550, 700),
+        cell("Opening Balance", 50, 680),
+        cell("500.00", 550, 680),
+        cell("02/01/2026", 50, 660),
+        cell("Deposit", 150, 660),
+        cell("200.00", 450, 660),
+        cell("700.00", 550, 660),
+        cell("DEPOSITS AND OTHER CREDITS", 50, 640),
+        cell("02/02/2026", 50, 620),
+        cell("Utility Bill", 150, 620),
+        cell("30.00", 350, 620),
+        cell("670.00", 550, 620),
+      ],
+    };
+
+    const result = parseExtractedPages([page]);
+    assert.equal(result.transactions.length, 2);
+    assert.equal(result.transactions[0].description, "Deposit");
+    assert.equal(result.transactions[1].description, "Utility Bill");
+    assert.equal(result.transactions[1].balanceStatus, "verified");
+    assert.equal(result.transactions[1].status, undefined);
+  });
+
+  it("extracts explicit reference identifiers from descriptions", () => {
+    const page = {
+      pageNumber: 1,
+      items: [
+        cell("Date", 50, 700),
+        cell("Description", 150, 700),
+        cell("Debit", 350, 700),
+        cell("Credit", 450, 700),
+        cell("Balance", 550, 700),
+        cell("Opening Balance", 50, 680),
+        cell("1,000.00", 550, 680),
+        cell("03/01/2026", 50, 660),
+        cell("AWS Invoice #8842", 150, 660),
+        cell("50.00", 350, 660),
+        cell("950.00", 550, 660),
+      ],
+    };
+
+    const result = parseExtractedPages([page]);
+    assert.equal(result.transactions[0].description, "AWS Invoice #8842");
+    assert.equal(result.transactions[0].reference, "8842");
+  });
+});
+
 describe("parseBankStatementPdf — real in-memory PDF", () => {
   it("extracts and reconciles transactions from generated Helvetica text", async () => {
     const pdfDoc = await PDFDocument.create();
