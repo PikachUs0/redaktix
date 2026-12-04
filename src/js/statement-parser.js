@@ -122,6 +122,7 @@ function buildDescription(row, excluded) {
     .filter(Boolean)
     .join(' ')
     .replace(/\s+/g, ' ')
+    .replace(/\bTL\b(?:\s+TL\b)+/gi, 'TL')
     .trim();
 }
 

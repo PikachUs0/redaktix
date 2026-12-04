@@ -399,6 +399,92 @@ describe("parseExtractedPages — section banners & pending rows", () => {
   });
 });
 
+describe("parseExtractedPages — Turkish currency formatting", () => {
+  it("converts Turkish thousands/decimal separators and reconciles balances", () => {
+    const page = {
+      pageNumber: 1,
+      items: [
+        cell("Date", 50, 700),
+        cell("Description", 150, 700),
+        cell("Amount", 350, 700),
+        cell("Balance", 550, 700),
+        cell("Opening Balance", 50, 680),
+        cell("50.135,75 TL", 550, 680),
+        cell("01.02.2026", 50, 660),
+        cell("Kira Ödemesi", 150, 660),
+        cell("-1.425,75 TL", 350, 660),
+        cell("48.710,00 TL", 550, 660),
+        cell("02.02.2026", 50, 640),
+        cell("Maaş", 150, 640),
+        cell("14.500,00 TL", 350, 640),
+        cell("63.210,00 TL", 550, 640),
+      ],
+    };
+
+    const result = parseExtractedPages([page]);
+    assert.equal(result.metadata.openingBalance, 50135.75);
+    assert.equal(result.transactions.length, 2);
+
+    const [rent, salary] = result.transactions;
+    assert.equal(rent.debit, 1425.75);
+    assert.equal(rent.credit, 0);
+    assert.equal(rent.netAmount, -1425.75);
+    assert.equal(rent.balance, 48710);
+    assert.equal(rent.balanceStatus, "verified");
+
+    assert.equal(salary.credit, 14500);
+    assert.equal(salary.debit, 0);
+    assert.equal(salary.balance, 63210);
+    assert.equal(salary.balanceStatus, "verified");
+
+    assert.equal(result.summary.reconciled, true);
+  });
+
+  it("ignores inline FX-rate expressions and collapses duplicate TL tokens", () => {
+    const page = {
+      pageNumber: 1,
+      items: [
+        cell("Date", 50, 700),
+        cell("Description", 150, 700),
+        cell("Amount", 350, 700),
+        cell("Balance", 550, 700),
+        cell("Opening Balance", 50, 680),
+        cell("48.000,00 TL", 550, 680),
+        cell("01/05/2026", 50, 660),
+        cell("Yurt Dışı Harcama 14,98 USD x 34,8500 TL", 150, 660),
+        cell("TL", 320, 660),
+        cell("-520,55 TL", 350, 660),
+        cell("47.479,45 TL", 550, 660),
+        cell("02/05/2026", 50, 640),
+        cell("Yurt Dışı Harcama 1.120,00 USD x 35,1000 TL", 150, 640),
+        cell("-1.000,00 TL", 350, 640),
+        cell("46.479,45 TL", 550, 640),
+      ],
+    };
+
+    const result = parseExtractedPages([page]);
+    assert.equal(result.metadata.openingBalance, 48000);
+    assert.equal(result.transactions.length, 2);
+
+    const [first, second] = result.transactions;
+    // The FX conversion must never become the transaction amount.
+    assert.equal(first.debit, 520.55);
+    assert.equal(first.credit, 0);
+    assert.equal(first.balance, 47479.45);
+    assert.equal(first.balanceStatus, "verified");
+    assert.equal(
+      first.description,
+      "Yurt Dışı Harcama 14,98 USD x 34,8500 TL",
+    );
+
+    assert.equal(second.debit, 1000);
+    assert.equal(second.balance, 46479.45);
+    assert.equal(second.balanceStatus, "verified");
+
+    assert.ok(result.transactions.every((tx) => !/TL\s+TL/.test(tx.description)));
+  });
+});
+
 describe("parseBankStatementPdf — real in-memory PDF", () => {
   it("extracts and reconciles transactions from generated Helvetica text", async () => {
     const pdfDoc = await PDFDocument.create();

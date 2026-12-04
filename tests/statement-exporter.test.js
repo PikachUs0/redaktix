@@ -190,6 +190,32 @@ describe('statement-exporter — description hygiene & pending rows', () => {
   });
 });
 
+describe('statement-exporter — Turkish references', () => {
+  const cases = [
+    ['FATURA NO: FTR20240001', 'FTR20240001'],
+    ['ABONE NO: 556677', '556677'],
+    ['İŞLEM NO: 998877', '998877'],
+    ['SİPARİŞ NO: SIP-42', 'SIP-42'],
+    ['TAHAKKUK FİŞ NO: TF-771', 'TF-771'],
+  ];
+
+  for (const [description, expected] of cases) {
+    it(`lifts "${expected}" into the Xero Reference column`, () => {
+      const parsed = makeParsed({
+        transactions: [
+          { ...makeParsed().transactions[0], description },
+        ],
+      });
+
+      const lines = toLines(buildAccountingCsv(parsed, 'xero'));
+      assert.equal(
+        lines[1],
+        `2024-01-03,500,${description},${description},${expected}`,
+      );
+    });
+  }
+});
+
 describe('statement-exporter — workbooks', () => {
   it('buildWorkbookBuffer round-trips Transactions and Summary sheets', () => {
     const buffer = buildWorkbookBuffer(makeParsed(), { fileName: 'january.pdf' });

@@ -14,6 +14,7 @@ import {
   extractPassportMatches,
   extractSeedPhraseMatches,
   extractEinCandidates,
+  findAwsSecretRowMatches,
   findBearerTokenMatchesFromLines,
   findSeedPhraseMatchesFromLines,
   extractIpv6Candidates,
@@ -384,6 +385,20 @@ export function detectStructuredDataFromLines(lines, deps = {}) {
       boxText: match.boxText || match.span || match.text,
     }, { imageSize, linesById });
     if (detection) detections.push(detection);
+  }
+
+  for (const match of findAwsSecretRowMatches(lines)) {
+    const source = {
+      words: match.words,
+      confidence: match.confidence,
+      lineIndex: match.lineIndex,
+    };
+    const detection = createDetection(source, "api_token", "Possible API token", match.text, {
+      boxText: match.boxText || match.text,
+    }, { imageSize, linesById });
+    if (detection && !detections.some((item) => item.id === detection.id)) {
+      detections.push(detection);
+    }
   }
 
   for (const match of findSeedPhraseMatchesFromLines(lines)) {

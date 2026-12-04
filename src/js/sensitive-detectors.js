@@ -1434,6 +1434,33 @@ function extendMatchedEntriesForOcrSplit(words, matched) {
 }
 
 /**
+ * A space-insensitive match can bridge a real whitespace / table-column gap and
+ * paint a stray box over adjacent columns. Reject a merged envelope when the
+ * horizontal distance between consecutive matched words is far larger than the
+ * text itself would justify.
+ */
+function entriesBridgeLargeGap(entries) {
+  if (entries.length < 2) return false;
+  const sorted = [...entries].sort((first, second) => first.bbox.x0 - second.bbox.x0);
+  for (let index = 1; index < sorted.length; index += 1) {
+    const prev = sorted[index - 1];
+    const next = sorted[index];
+    const height = Math.max(
+      prev.bbox.y1 - prev.bbox.y0,
+      next.bbox.y1 - next.bbox.y0,
+      1
+    );
+    const prevChar = (prev.bbox.x1 - prev.bbox.x0) / Math.max(1, String(prev.word?.text || "").length);
+    const nextChar = (next.bbox.x1 - next.bbox.x0) / Math.max(1, String(next.word?.text || "").length);
+    const avgChar = Math.max(prevChar, nextChar, 1);
+    const gap = next.bbox.x0 - prev.bbox.x1;
+    const maxGap = Math.max(height * 2.5, avgChar * 6);
+    if (gap > maxGap) return true;
+  }
+  return false;
+}
+
+/**
  * Returns one bbox for a single-line match, or one bbox per line (array) when the
  * match spans a newline. Cross-line search treats newlines as spaces so indices stay aligned.
  * @param {object} [options]
@@ -1470,7 +1497,8 @@ export function getMatchBoundingBoxes(words, matchText, occurrence = 0, options 
   if (!spansLines) {
     const lineIndex = matched[0].lineIndex;
     const kept = matched.filter((entry) => entry.lineIndex === lineIndex);
-    return kept.length ? boxFromEntries(kept) : null;
+    if (!kept.length || entriesBridgeLargeGap(kept)) return null;
+    return boxFromEntries(kept);
   }
 
   const byLine = new Map();
@@ -1480,7 +1508,9 @@ export function getMatchBoundingBoxes(words, matchText, occurrence = 0, options 
   }
   const lineRects = [...byLine.keys()]
     .sort((first, second) => first - second)
-    .map((lineIndex) => boxFromEntries(byLine.get(lineIndex)));
+    .map((lineIndex) => byLine.get(lineIndex))
+    .filter((lineEntries) => !entriesBridgeLargeGap(lineEntries))
+    .map((lineEntries) => boxFromEntries(lineEntries));
   return lineRects.length ? lineRects : null;
 }
 
@@ -1651,6 +1681,23 @@ const VKN_TOKEN = /(?<![0-9OoIl|SsBb])[0-9OoIl|SsBb]{10}(?![0-9OoIl|SsBb])/g;
 export const VKN_UNLABELED_CHECKSUM_WARNING = "unlabeled 10-digit number, checksum failed";
 export const CUSTOM_ID_REVIEW_WARNING = "possible ID, verify";
 
+/**
+ * A 10-digit window can sit inside a longer base64-ish token (e.g. an AWS secret
+ * access key) because the VKN lookarounds only exclude VKN glyph substitutes.
+ * Treat such a window as part of the surrounding alphanumeric run rather than a
+ * standalone tax number so it does not inherit the token's envelope and paint a
+ * stray duplicate box.
+ */
+function vknInsideLongTokenRun(source, index, length) {
+  const alnum = /[A-Za-z0-9]/;
+  let start = index;
+  while (start > 0 && alnum.test(source[start - 1])) start -= 1;
+  let end = index + length;
+  while (end < source.length && alnum.test(source[end])) end += 1;
+  return end - start >= 16;
+}
+
+
 function correctVknGlyph(char) {
   if (/[Oo]/.test(char)) return "0";
   if (/[Il|]/.test(char)) return "1";
@@ -1686,6 +1733,7 @@ export function extractVknCandidates(value) {
   const review = [];
   for (const found of source.matchAll(VKN_TOKEN)) {
     const raw = found[0];
+    if (vknInsideLongTokenRun(source, found.index, raw.length)) continue;
     if (/^\d{10}$/.test(raw) && isValidVkn(raw)) {
       kept.push(raw);
       continue;
@@ -2327,6 +2375,93 @@ export function findBearerTokenMatchesFromLines(lines) {
         ? Number(second.lineIndex)
         : window.lineIndexes[1],
     });
+  }
+  return matches;
+}
+
+const AWS_ACCESS_KEY_ID_TEXT = /\bAKIA[A-Z0-9]{16}\b/;
+const AWS_ROW_SECRET_LABEL = /(?:aws[_\s-]*secret|secret[_\s-]*access[_\s-]*key|secret\s*[:=])/i;
+const AWS_ROW_SECRET_TOKEN = /^[A-Za-z0-9/+=]{40}$/;
+
+/**
+ * AWS prints an access key id and its secret on the same visual row, but PDF
+ * `hasEOL` can re-bucket them into sibling line objects. Per-line extraction never
+ * sees the two together, so pair words across same-row line objects and emit the
+ * 40-char secret as its own match, boxed tightly against the secret's own word.
+ *
+ * One match per fragment (like findBearerTokenMatchesFromLines); duplicate ids are
+ * dropped by the caller so a same-line credential is not boxed twice.
+ */
+export function findAwsSecretRowMatches(lines) {
+  const list = Array.isArray(lines) ? lines : [];
+  const entries = [];
+  for (const line of list) {
+    const lineWords = Array.isArray(line?.words) && line.words.length ? line.words : [];
+    for (const word of lineWords) {
+      const corners = wordCorners(word);
+      if (!corners) continue;
+      entries.push({
+        word,
+        line,
+        corners,
+        lineIndex: Number.isFinite(Number(word.lineIndex))
+          ? Number(word.lineIndex)
+          : Number.isFinite(Number(line?.lineIndex))
+            ? Number(line.lineIndex)
+            : 0,
+      });
+    }
+  }
+  if (entries.length < 2) return [];
+
+  const sorted = [...entries].sort(
+    (first, second) =>
+      (first.corners.y0 + first.corners.y1) - (second.corners.y0 + second.corners.y1)
+  );
+  const rows = [];
+  for (const entry of sorted) {
+    const centerY = (entry.corners.y0 + entry.corners.y1) / 2;
+    const height = entry.corners.y1 - entry.corners.y0;
+    const row = rows[rows.length - 1];
+    if (row) {
+      const tolerance = Math.max(5, Math.max(row.maxHeight, height) * 0.55);
+      if (Math.abs(centerY - row.centerY) <= tolerance) {
+        row.entries.push(entry);
+        row.centerY = (row.centerY * (row.entries.length - 1) + centerY) / row.entries.length;
+        row.maxHeight = Math.max(row.maxHeight, height);
+        continue;
+      }
+    }
+    rows.push({ entries: [entry], centerY, maxHeight: height });
+  }
+
+  const matches = [];
+  const seen = new Set();
+  for (const row of rows) {
+    const rowText = [...row.entries]
+      .sort((first, second) => first.corners.x0 - second.corners.x0)
+      .map((entry) => String(entry.word.text || ""))
+      .join(" ");
+    if (!AWS_ACCESS_KEY_ID_TEXT.test(rowText) && !AWS_ROW_SECRET_LABEL.test(rowText)) continue;
+    for (const entry of row.entries) {
+      const token = String(entry.word.text || "").trim();
+      if (!AWS_ROW_SECRET_TOKEN.test(token)) continue;
+      if (AWS_ACCESS_KEY_ID_TEXT.test(token) || isLogIdentifier(token)) continue;
+      const kinds = [/[a-z]/, /[A-Z]/, /\d/, /[^A-Za-z0-9]/].filter((pattern) =>
+        pattern.test(token)
+      ).length;
+      if (kinds < 2) continue;
+      const key = `${entry.lineIndex}:${entry.corners.x0.toFixed(1)}:${token}`;
+      if (seen.has(key)) continue;
+      seen.add(key);
+      matches.push({
+        text: token,
+        boxText: token,
+        words: [entry.word],
+        confidence: Number(entry.word.confidence || entry.line?.confidence || 0),
+        lineIndex: entry.lineIndex,
+      });
+    }
   }
   return matches;
 }

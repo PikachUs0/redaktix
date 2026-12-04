@@ -26,6 +26,7 @@ export function detectCurrencySymbol(text) {
   if (s.includes('$')) return 'USD';
   if (s.includes('£')) return 'GBP';
   if (s.includes('€')) return 'EUR';
+  if (s.includes('₺') || /\b(?:TRY|TL)\b/i.test(s)) return 'TRY';
   return '';
 }
 
@@ -93,6 +94,12 @@ export function parseStatementAmount(token) {
   const original = String(token).trim();
   if (!original) return null;
 
+  // Inline FX-rate expressions such as "14,98 USD x 34,8500 TL" describe the
+  // conversion behind a foreign-currency purchase, not an amount or balance.
+  if (/\d[\d.,]*\s*[A-Za-z]{2,4}\s*[x×*]\s*[\d.,]+(?:\s*[A-Za-z]{2,4})?/.test(original)) {
+    return null;
+  }
+
   let s = original;
   let isNegative = false;
   let explicitSign = null;
@@ -100,7 +107,8 @@ export function parseStatementAmount(token) {
   let parenthesized = false;
 
   const currency = detectCurrencySymbol(original);
-  const hasCurrency = currency !== '' || /(?:US|CA|AU|A)\$/i.test(original);
+  const hasTurkishCurrency = /₺|\bTL\b|\bTRY\b/i.test(original);
+  const hasCurrency = currency !== '' || /(?:US|CA|AU|A)\$/i.test(original) || hasTurkishCurrency;
 
   if (/^\(.*\)$/.test(s)) {
     parenthesized = true;
@@ -128,7 +136,21 @@ export function parseStatementAmount(token) {
     s = s.slice(1).trim();
   }
 
-  s = s.replace(/(?:[A-Z]{1,3})?\s*[$£€]/gi, '').replace(/,/g, '').replace(/\s+/g, '');
+  s = s
+    .replace(/(?:[A-Z]{1,3})?\s*[$£€₺]/gi, '')
+    .replace(/(?:TL|TRY)/gi, '')
+    .replace(/\s+/g, '');
+
+  // Turkish/European decimal comma ("14.500,00" or "14500,00") treats dots as
+  // thousand separators; otherwise fall back to US-style comma grouping.
+  if (/^\d+(?:\.\d{3})*,\d{1,2}$/.test(s)) {
+    s = s.replace(/\./g, '').replace(',', '.');
+  } else {
+    const turkishThousands = hasTurkishCurrency && /^\d{1,3}(?:\.\d{3})+$/.test(s);
+    s = s.replace(/,/g, '');
+    if (turkishThousands) s = s.replace(/\./g, '');
+  }
+
   if (!/^\d+(?:\.\d+)?$/.test(s)) return null;
 
   const hasDecimal = /\d\.\d/.test(s);
@@ -216,6 +238,10 @@ export function classifySectionBanner(text) {
 const REFERENCE_PATTERN =
   /\b(?:REF(?:ERENCE)?|INVOICE|INV|BATCH|TICKET|RECEIPT|TRACE)\b\s*(?:ID|NO\.?|NUMBER|#)?\s*[:#-]*\s*([A-Z0-9][A-Z0-9._/-]{0,39})/gi;
 
+/** Turkish accounting labels (FATURA NO, ABONE NO, İŞLEM NO, …). */
+const TURKISH_REFERENCE_PATTERN =
+  /(?:^|[^A-Za-zÇĞİÖŞÜçğıöşü])(?:FATURA|ABONE|[İI]ŞLEM|S[İI]PAR[İI][ŞS]|TAHAKKUK\s+F[İI][ŞS])\s*NO\.?\s*[:#-]?\s*([A-Z0-9][A-Z0-9._/-]{0,39})/gi;
+
 /**
  * Pull an explicit reference / invoice / batch / receipt / trace identifier out
  * of a description. Returns '' when no identifier-like value is present.
@@ -223,9 +249,11 @@ const REFERENCE_PATTERN =
 export function extractReference(text) {
   const s = String(text ?? '');
   if (!s) return '';
-  for (const match of s.matchAll(REFERENCE_PATTERN)) {
-    const value = match[1].replace(/[._/-]+$/, '');
-    if (/\d/.test(value)) return value;
+  for (const pattern of [REFERENCE_PATTERN, TURKISH_REFERENCE_PATTERN]) {
+    for (const match of s.matchAll(pattern)) {
+      const value = match[1].replace(/[._/-]+$/, '');
+      if (/\d/.test(value)) return value;
+    }
   }
   return '';
 }
