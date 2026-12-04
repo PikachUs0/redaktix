@@ -2,8 +2,8 @@
  * Licensing & Freemium Gatekeeper — 100% standalone, zero-dependency ES module.
  *
  * Enforces Free vs. Pro tier limits and manages a lifetime license purchased
- * through Lemon Squeezy, using only the PUBLIC client-side License API (no secret
- * keys ever touch the browser).
+ * through Polar.sh, using only the PUBLIC Customer Portal License API (no secret
+ * keys or backend ever required).
  *
  * Portability contract:
  * - No imports other than its sibling stylesheet `../css/license-modal.css`.
@@ -12,7 +12,7 @@
  * - The UI is injected at runtime and scoped under `.ls-license-modal-*`, so it
  *   never collides with host application styles.
  *
- * NOTE: this module performs network requests (Lemon Squeezy) only when its
+ * NOTE: this module performs network requests (Polar.sh) only when its
  * activation / validation / deactivation methods are called. Importing it — or
  * calling the read-only gatekeeper methods — never touches the network.
  */
@@ -22,11 +22,17 @@
 // here) is what makes the module self-contained and copy-paste portable.
 import licenseModalStyles from "../css/license-modal.css?inline";
 
-/** Lemon Squeezy public License API base (client-side, no secret key required). */
-const LICENSE_API_BASE = "https://api.lemonsqueezy.com/v1/licenses";
+/**
+ * Polar.sh public Customer Portal License API base.
+ *
+ * These endpoints are built for public clients (browsers / desktop apps): they
+ * are unauthenticated and only need the organization id, so license activation
+ * works 100% client-side with zero backend.
+ */
+const LICENSE_API_BASE = "https://api.polar.sh/v1/customer-portal/license-keys";
 
-/** License statuses the server can report that force a local Pro revocation. */
-const REVOKING_STATUSES = new Set(["invalid", "expired", "disabled"]);
+/** License statuses Polar reports that force a local Pro revocation. */
+const REVOKING_STATUSES = new Set(["revoked", "disabled", "expired"]);
 
 /**
  * Default configuration. Used verbatim for the Redaktix singleton and as a base
@@ -35,7 +41,8 @@ const REVOKING_STATUSES = new Set(["invalid", "expired", "disabled"]);
 export const DEFAULT_LICENSE_CONFIG = Object.freeze({
   appId: "redaktix",
   storageKey: "redaktix_pro_license_v1",
-  checkoutUrl: "https://redaktix.lemonsqueezy.com/buy",
+  checkoutUrl: "https://buy.polar.sh/polar_cl_5sdKawfVYM88ArCy7BkmW9EvddkAQvnYCxzr416QN3J",
+  organizationId: "ab075395-cb04-4b06-8a28-79d389173b72",
   freePageLimit: 3,
   revalidationIntervalMs: 7 * 24 * 60 * 60 * 1000, // 7-day offline PWA grace period
 });
@@ -106,13 +113,67 @@ function maskLicenseKey(key) {
   return `${value.slice(0, 4)}…${value.slice(-4)}`;
 }
 
-/** Pull a human-readable message out of a Lemon Squeezy error payload. */
+/** Copy shown for license statuses that block activation. */
+const ACTIVATION_ERROR_MESSAGES = Object.freeze({
+  revoked: "This license has been revoked and can’t be activated.",
+  disabled: "This license has been disabled and can’t be activated.",
+  expired: "This license has expired. Please renew it and try again.",
+  invalid: "That license key wasn’t recognized. Check the key and try again.",
+});
+
+/** Copy shown when validation revokes local Pro access. */
+const VALIDATION_ERROR_MESSAGES = Object.freeze({
+  revoked: "This license has been revoked. Pro features were disabled.",
+  disabled: "This license has been disabled. Pro features were disabled.",
+  expired: "This license has expired. Pro features were disabled.",
+  invalid: "That license key wasn’t recognized. Pro features were disabled.",
+});
+
+/**
+ * Technical strings Polar returns for generic failures. They mean nothing to a
+ * buyer, so they are dropped in favour of product copy.
+ */
+const GENERIC_ERROR_MESSAGES = new Set([
+  "not found",
+  "resource not found",
+  "resourcenotfound",
+  "request validation error",
+  "requestvalidationerror",
+  "validation error",
+  "unprocessable entity",
+  "bad request",
+  "internal server error",
+  "forbidden",
+  "unauthorized",
+]);
+
+/** Reject stack traces and unbounded payloads so internals never reach the UI. */
+function isLeakyMessage(message) {
+  return (
+    message.length > 200 ||
+    /\n\s*at\s+\S/.test(message) ||
+    /\bat\s+\S+\s+\(/.test(message)
+  );
+}
+
+function toFriendlyMessage(raw) {
+  if (typeof raw !== "string") return null;
+  const message = raw.trim();
+  if (!message) return null;
+  const normalized = message.toLowerCase().replace(/[\s_-]+/g, " ").trim();
+  if (GENERIC_ERROR_MESSAGES.has(normalized)) return null;
+  if (isLeakyMessage(message)) return null;
+  return message;
+}
+
+/** Pull a human-readable message out of a Polar.sh error payload (`{ detail }`). */
 function extractError(data) {
   if (!data || typeof data !== "object") return null;
-  if (typeof data.error === "string" && data.error) return data.error;
+  if (typeof data.detail === "string") return toFriendlyMessage(data.detail);
+  if (typeof data.error === "string") return toFriendlyMessage(data.error);
   const first = Array.isArray(data.errors) ? data.errors[0] : null;
-  if (first && typeof first.detail === "string") return first.detail;
-  if (first && typeof first.title === "string") return first.title;
+  if (first && typeof first.detail === "string") return toFriendlyMessage(first.detail);
+  if (first && typeof first.title === "string") return toFriendlyMessage(first.title);
   return null;
 }
 
@@ -254,25 +315,30 @@ export function createLicenseManager(config = {}) {
 
   /* ------------------------- network helpers ------------------------ */
 
-  async function postForm(path, fields) {
-    const body = new URLSearchParams();
-    for (const [key, value] of Object.entries(fields)) {
-      if (value !== undefined && value !== null) body.set(key, String(value));
+  /**
+   * POST a JSON body to the Polar Customer Portal license API.
+   * Returns the raw `response` (for status-code branching) plus the parsed body
+   * (null for `204 No Content` or non-JSON error responses).
+   */
+  async function postJson(path, payload) {
+    const body = {};
+    for (const [key, value] of Object.entries(payload)) {
+      if (value !== undefined && value !== null && value !== "") body[key] = value;
     }
     const response = await fetch(`${LICENSE_API_BASE}${path}`, {
       method: "POST",
       headers: {
         Accept: "application/json",
-        "Content-Type": "application/x-www-form-urlencoded",
+        "Content-Type": "application/json",
       },
-      body,
+      body: JSON.stringify(body),
     });
     const data = await response.json().catch(() => null);
     return { response, data };
   }
 
-  /** Stable, human-readable instance name registered with Lemon Squeezy. */
-  function deviceInstanceName() {
+  /** Stable, human-readable activation label registered with Polar.sh. */
+  function deviceLabel() {
     let host = "device";
     try {
       host = globalThis.location?.hostname || host;
@@ -306,9 +372,10 @@ export function createLicenseManager(config = {}) {
     let response;
     let data;
     try {
-      ({ response, data } = await postForm("/activate", {
-        license_key: key,
-        instance_name: deviceInstanceName(),
+      ({ response, data } = await postJson("/activate", {
+        key,
+        organization_id: cfg.organizationId,
+        label: deviceLabel(),
       }));
     } catch {
       return {
@@ -317,25 +384,25 @@ export function createLicenseManager(config = {}) {
       };
     }
 
-    if (!data || data.activated !== true) {
-      const status = String(data?.license_key?.status || "");
-      const fallback = status
-        ? `This license is ${status} and can’t be activated.`
-        : `Activation failed${response?.status ? ` (HTTP ${response.status})` : ""}.`;
+    // Polar returns the created activation on success; its license key carries
+    // `status: "granted"`. A 403 means the key is revoked/disabled/expired or
+    // has reached its activation limit (the `detail` string names the reason).
+    const status = String(data?.license_key?.status || "").toLowerCase();
+    const activated = Boolean(response?.ok && data && (data.id || status === "granted"));
+    if (!activated || (status && status !== "granted")) {
+      const fallback = ACTIVATION_ERROR_MESSAGES[status]
+        || (response?.status === 404
+          ? ACTIVATION_ERROR_MESSAGES.invalid
+          : "We couldn’t activate this license right now. Please try again.");
       return { ok: false, message: extractError(data) || fallback };
-    }
-
-    const status = String(data.license_key?.status || "active").toLowerCase();
-    if (status !== "active") {
-      return { ok: false, message: `This license is ${status} and can’t be activated.` };
     }
 
     const now = Date.now();
     writeState({
       licenseKey: key,
-      instanceId: data.instance?.id ? String(data.instance.id) : null,
+      instanceId: data?.id ? String(data.id) : null,
       status: "active",
-      customerEmail: data.meta?.customer_email || null,
+      customerEmail: data?.license_key?.customer?.email || null,
       activatedAt: now,
       lastValidatedAt: now,
     });
@@ -347,7 +414,7 @@ export function createLicenseManager(config = {}) {
   /**
    * Re-validate the stored license against the server.
    *
-   * - `invalid` / `expired` / `disabled` → revoke local Pro state.
+   * - `revoked` / `expired` / `disabled` (or a 404) → revoke local Pro state.
    * - Network error / offline → PRESERVE Pro state (7-day offline grace period).
    *
    * @param {boolean} [silent=true] Suppress UI-oriented copy when true.
@@ -357,11 +424,13 @@ export function createLicenseManager(config = {}) {
     const state = readState();
     if (!state) return { ok: false, status: "none", message: "No license stored on this device." };
 
+    let response;
     let data;
     try {
-      ({ data } = await postForm("/validate", {
-        license_key: state.licenseKey,
-        instance_id: state.instanceId || "",
+      ({ response, data } = await postJson("/validate", {
+        key: state.licenseKey,
+        organization_id: cfg.organizationId,
+        activation_id: state.instanceId || undefined,
       }));
     } catch {
       // Offline / network failure: keep Pro unlocked, just note the staleness.
@@ -372,41 +441,46 @@ export function createLicenseManager(config = {}) {
       };
     }
 
-    const valid = data?.valid === true;
-    const status = String(data?.license_key?.status || (valid ? "active" : "invalid")).toLowerCase();
+    const status = String(data?.status || "").toLowerCase();
 
-    if (valid && status === "active") {
+    if (response.ok && status === "granted") {
       writeState({
         ...state,
         status: "active",
         lastValidatedAt: Date.now(),
-        customerEmail: data?.meta?.customer_email || state.customerEmail || null,
+        instanceId: data?.activation?.id ? String(data.activation.id) : state.instanceId || null,
+        customerEmail: data?.customer?.email || state.customerEmail || null,
       });
       emitStatusChange();
       return { ok: true, status: "active", message: silent ? "" : "License is valid." };
     }
 
-    if (REVOKING_STATUSES.has(status) || !valid) {
+    // Definitive "no access": a revocation status, or a 404 for an unknown
+    // key/activation (Polar documents 404 as "do not retry").
+    if (REVOKING_STATUSES.has(status) || response.status === 404) {
       const resolved = REVOKING_STATUSES.has(status) ? status : "invalid";
       clearState();
       emitStatusChange();
       return {
         ok: false,
         status: resolved,
-        message: extractError(data) || `License is ${resolved}. Pro features were disabled.`,
+        message: extractError(data) || VALIDATION_ERROR_MESSAGES[resolved]
+          || "License is no longer valid. Pro features were disabled.",
       };
     }
 
+    // Transient / server-side failure (400, 403, 5xx): keep Pro during grace.
     return {
       ok: false,
-      status,
-      message: extractError(data) || "License could not be validated.",
+      status: status || "error",
+      message: extractError(data)
+        || "License could not be validated. Please check your connection and try again.",
     };
   }
 
   /**
-   * Deactivate this device (frees the Lemon Squeezy activation slot) and clear
-   * the local Pro state. Local state is cleared even if the server is unreachable.
+   * Deactivate this device (frees the Polar.sh activation slot) and clear the
+   * local Pro state. Local state is cleared even if the server is unreachable.
    * @returns {Promise<{ok: boolean, message: string}>}
    */
   async function deactivateLicense() {
@@ -415,11 +489,13 @@ export function createLicenseManager(config = {}) {
 
     if (state) {
       try {
-        const { data } = await postForm("/deactivate", {
-          license_key: state.licenseKey,
-          instance_id: state.instanceId || "",
+        const { response, data } = await postJson("/deactivate", {
+          key: state.licenseKey,
+          organization_id: cfg.organizationId,
+          activation_id: state.instanceId || undefined,
         });
-        if (!data || data.deactivated !== true) {
+        // Polar responds with 204 No Content on success (empty body).
+        if (!response.ok) {
           message = extractError(data) || "Deactivated on this device; the server couldn’t be reached.";
         }
       } catch {

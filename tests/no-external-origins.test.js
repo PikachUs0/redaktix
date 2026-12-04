@@ -76,15 +76,21 @@ function isAllowedAdOrigin(rel, raw) {
 /**
  * Scoped licensing allowance.
  *
- * The standalone Licensing & Freemium Gatekeeper module talks to the Lemon Squeezy
- * public License API (client-side, no secret key) and links to its own checkout.
- * Those origins may appear in exactly one file: `src/js/license.js`. The module is
- * not wired into any app entry, so it adds no runtime request to the redaction app;
- * every other app surface keeps zero external origins.
+ * The standalone Licensing & Freemium Gatekeeper module talks to the Polar.sh
+ * public Customer Portal License API (client-side, no secret key, no backend) and
+ * links to its own Polar checkout. Those origins may appear in exactly two places:
+ * `src/js/license.js` (the only module that calls the API) and the editor CSP
+ * (`editor.html` + its build copy), which has to name `api.polar.sh` for the
+ * activation requests to be permitted. Every other app surface keeps zero
+ * external origins.
  */
-const LICENSE_ORIGIN_FILES = new Set(["src/js/license.js"]);
+const LICENSE_ORIGIN_FILES = new Set([
+  "src/js/license.js",
+  "editor.html",
+  "dist/editor.html",
+]);
 
-const LICENSE_ORIGIN_SUFFIXES = ["lemonsqueezy.com"];
+const LICENSE_ORIGIN_SUFFIXES = ["polar.sh"];
 
 function isAllowedLicenseOrigin(rel, raw) {
   if (!LICENSE_ORIGIN_FILES.has(rel)) return false;
@@ -250,7 +256,9 @@ describe("no external origins — app vs marketing boundary", () => {
       if (rel.endsWith(".html")) {
         for (const match of text.matchAll(URL_RE)) {
           const url = match[0];
-          if (!isAllowedUrl(url) && !isAllowedAdOrigin(rel, url)) hits.push(`${rel}: ${url}`);
+          if (!isAllowedUrl(url) && !isAllowedAdOrigin(rel, url) && !isAllowedLicenseOrigin(rel, url)) {
+            hits.push(`${rel}: ${url}`);
+          }
         }
       }
     }

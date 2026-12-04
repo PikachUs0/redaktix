@@ -6,7 +6,7 @@
  * inline-editable transaction table and the Free-tier page gate).
  *
  * Everything runs in this browser tab — zero uploads, zero external requests
- * beyond the license module's own Lemon Squeezy endpoints.
+ * beyond the license module's own Polar.sh endpoints.
  */
 import { GlobalWorkerOptions } from "pdfjs-dist";
 import pdfWorkerUrl from "pdfjs-dist/build/pdf.worker.min.mjs?url";
