@@ -1,6 +1,7 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
   <url><loc>https://redaktix.com/</loc></url>
+  <url><loc>https://redaktix.com/editor.html</loc></url>
   <url><loc>https://redaktix.com/security/</loc></url>
   <url><loc>https://redaktix.com/verify/</loc></url>
   <url><loc>https://redaktix.com/tools/</loc></url>
@@ -26,4 +27,10 @@
   <url><loc>https://redaktix.com/tools/redact-ssn-pdf/</loc></url>
   <url><loc>https://redaktix.com/tools/anonymize-w2-tax-form/</loc></url>
   <url><loc>https://redaktix.com/tools/blur-routing-number/</loc></url>
+  <url><loc>https://redaktix.com/tools/redact-ssn-from-pdf/</loc></url>
+  <url><loc>https://redaktix.com/tools/redact-iban-from-pdf/</loc></url>
+  <url><loc>https://redaktix.com/tools/hipaa-compliant-pdf-redactor/</loc></url>
+  <url><loc>https://redaktix.com/tools/remove-pdf-metadata-for-court/</loc></url>
+  <url><loc>https://redaktix.com/tools/redact-ein-from-tax-documents/</loc></url>
+  <url><loc>https://redaktix.com/tools/gdpr-pdf-redaction-tool/</loc></url>
 </urlset>

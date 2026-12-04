@@ -411,6 +411,171 @@ const PAGES = {
       },
     ],
   },
+  "pdf-bank-statement-to-xero-csv": {
+    label: "Xero",
+    related: "PDF statement \u2192 Xero CSV",
+    toolLabel: "PDF Statement to Xero CSV",
+    title: "Convert PDF Bank Statement to Xero CSV Offline — Redaktix",
+    description:
+      "Convert any bank's PDF statement into a Xero-ready CSV offline in your browser. Parse transactions locally, reconcile balances and export without uploading a byte.",
+    h1: "PDF bank statements \u2192 Xero CSV, offline.",
+    sub: "One workflow for every bank: drop the statement PDF, review the parsed transactions, and export a Xero bank import CSV without uploading a single byte.",
+    faqTitle: "PDF statement to Xero FAQ",
+    faq: [
+      {
+        question: "Which columns does a Xero bank import need?",
+        answer:
+          "Xero's statement import reads a date, an amount and a description or payee per line. Redaktix exports those columns from the parsed statement so you can map them in Xero without rebuilding the file.",
+      },
+      {
+        question: "Can I convert statements from more than one bank for Xero?",
+        answer:
+          "Yes. The workflow is not tied to an institution. Drop PDFs from different banks, review each account, and export them separately or merge the transactions into one chronological CSV.",
+      },
+      {
+        question: "How do I avoid importing duplicate transactions into Xero?",
+        answer:
+          "Check the reconciliation banner first, then import only a date range that does not overlap entries you have already reconciled in Xero.",
+      },
+      {
+        question: "Does this run offline?",
+        answer:
+          "Yes, after the page loads. Parsing and CSV export happen in the browser, so the conversion keeps working without a connection and nothing is sent to a server.",
+      },
+    ],
+  },
+  "pdf-bank-statement-to-wave-csv": {
+    label: "Wave",
+    related: "PDF statement \u2192 Wave CSV",
+    toolLabel: "PDF Statement to Wave Accounting CSV",
+    title: "Convert PDF Bank Statement to Wave CSV Offline — Redaktix",
+    description:
+      "Turn any bank's PDF statement into a Wave Accounting CSV offline in your browser. Local parsing, balance checks and zero uploads.",
+    h1: "PDF bank statements \u2192 Wave Accounting CSV.",
+    sub: "Drop the statement PDF, review every parsed transaction, and export a CSV you can import into Wave without sending financial data to a server.",
+    faqTitle: "PDF statement to Wave FAQ",
+    faq: [
+      {
+        question: "What CSV layout does Wave expect?",
+        answer:
+          "Wave imports a bank statement CSV with a date, description and amount column. Redaktix exports those fields from the statement, keeping debits and credits on the correct side so the running balance stays consistent.",
+      },
+      {
+        question: "Can I import credit card statements into Wave?",
+        answer:
+          "Yes. Credit card and deposit account statements follow the same workflow: each transaction becomes a dated row you can review before export.",
+      },
+      {
+        question: "How do I split one bank account into monthly imports?",
+        answer:
+          "Convert each monthly statement as its own PDF and export the matching periods one at a time. Each statement is reconciled against its own opening and closing balance.",
+      },
+      {
+        question: "Is my statement uploaded to Redaktix?",
+        answer:
+          "No. There is no upload endpoint. The PDF bytes and parsed transactions stay in this tab and are discarded when you close or refresh the page.",
+      },
+    ],
+  },
+  "garanti-bbva-ekstre-pdf-excel": {
+    label: "Garanti BBVA",
+    related: "Garanti BBVA ekstre \u2192 Excel",
+    toolLabel: "Garanti BBVA Ekstre \u2192 Excel & CSV",
+    title: "Garanti BBVA Hesap Özeti PDF'ten Excel & CSV'ye — Redaktix",
+    description:
+      "Garanti BBVA hesap özeti PDF'lerini tarayıcınızda Excel veya CSV'ye dönüştürün. İşlemler ve bakiyeler cihazınızda ayrıştırılır, hiçbir dosya yüklenmez.",
+    h1: "Garanti BBVA hesap özeti \u2192 Excel & CSV.",
+    sub: "Garanti BBVA'dan indirdiğiniz ekstre PDF'ini bırakın; Redaktix her işlemi tarih, açıklama, tutar ve bakiye ile bu sekmede ayrıştırır. Dosya sunucuya gönderilmez.",
+    faqTitle: "Garanti BBVA ekstre dönüştürme SSS",
+    faq: [
+      {
+        question: "Garanti BBVA'dan indirdiğim ekstre PDF'ini dönüştürebilir miyim?",
+        answer:
+          "Evet. Garanti BBVA Mobil veya İnternet Bankacılığı'ndan indirdiğiniz hesap özeti PDF'ini bu sayfaya bırakın. Redaktix belgeyi cihazınızda okur ve işlem satırlarını tabloya dönüştürür.",
+      },
+      {
+        question: "Excel ve CSV aynı ekstreden alınabilir mi?",
+        answer:
+          "Evet. Bir kez ayrıştırıp .xlsx olarak analiz için veya muhasebe aktarımı için CSV olarak indirebilirsiniz. İki format da aynı işlem kümesinden üretilir.",
+      },
+      {
+        question: "Bakiye ve işlem toplamları nasıl doğrulanır?",
+        answer:
+          "Redaktix ayrıştırılan satırları ekstrenin açılış ve kapanış bakiyesiyle karşılaştırır. Uyuşmazlık varsa aktarımdan önce uyarı gösterilir.",
+      },
+      {
+        question: "Hesap numaram veya bakiyelerim yükleniyor mu?",
+        answer:
+          "Hayır. Dönüştürme için sunucu bileşeni yoktur. PDF ve ayrıştırılan veriler bu sekmenin belleğinde kalır, sekmeyi kapattığınızda silinir.",
+      },
+    ],
+  },
+  "is-bankasi-ekstre-pdf-excel": {
+    label: "İş Bankası",
+    related: "İş Bankası ekstre \u2192 Excel",
+    toolLabel: "İş Bankası Ekstre \u2192 Excel & CSV",
+    title: "İş Bankası Hesap Ekstresi PDF'ten Excel & CSV'ye — Redaktix",
+    description:
+      "İş Bankası hesap ekstresi PDF'lerini tarayıcınızda Excel veya CSV'ye dönüştürün. Yerel ayrıştırma, bakiye kontrolü ve sıfır dosya yüklemesi.",
+    h1: "İş Bankası hesap ekstresi \u2192 Excel & CSV.",
+    sub: "İş Bankası İnternet Şubesi'nden indirdiğiniz ekstre PDF'ini bırakın; Redaktix işlemleri tarih, açıklama, borç, alacak ve bakiye olarak bu sekmede çıkarır.",
+    faqTitle: "İş Bankası ekstre dönüştürme SSS",
+    faq: [
+      {
+        question: "İş Bankası ekstresini PDF olarak mı indirmem gerekiyor?",
+        answer:
+          "Evet. İnternet Şubesi'nden hesap ekstresini PDF olarak indirin ve bu sayfaya bırakın. Redaktix belgeyi cihazınızda okuyarak işlem tablosunu yeniden oluşturur.",
+      },
+      {
+        question: "Vadesiz ve kredi kartı ekstreleri aynı şekilde dönüşür mü?",
+        answer:
+          "Evet. Hem mevduat hem kredi kartı ekstreleri aynı PDF iş akışını kullanır. Birden fazla dosyayı aynı anda bırakabilirsiniz; her biri ayrı sekmede açılır.",
+      },
+      {
+        question: "Dışa aktarılan dosyada hangi sütunlar var?",
+        answer:
+          "Her satırda işlem tarihi, açıklama, borç, alacak ve yürüyen bakiye bulunur. Excel çıktısı aynı sütunları korur, CSV ise muhasebe araçlarına aktarılabilir.",
+      },
+      {
+        question: "Ekstrem herhangi bir sunucuya gönderiliyor mu?",
+        answer:
+          "Hayır. Yükleme uç noktası yoktur. PDF ve ayrıştırılan işlemler bu sekmenin belleğinde kalır ve sekme kapatıldığında silinir.",
+      },
+    ],
+  },
+  "akbank-ekstre-pdf-excel": {
+    label: "Akbank",
+    related: "Akbank ekstre \u2192 Excel",
+    toolLabel: "Akbank Ekstre \u2192 Excel & CSV",
+    title: "Akbank Hesap Özeti PDF'ten Excel & CSV'ye — Redaktix",
+    description:
+      "Akbank hesap özeti PDF'lerini tarayıcınızda Excel veya CSV'ye dönüştürün. Tarayıcıda yerel ayrıştırma, bakiye mutabakatı ve sıfır yükleme.",
+    h1: "Akbank hesap özeti \u2192 Excel & CSV.",
+    sub: "Akbank'tan indirdiğiniz hesap özetini bırakın ve düzenli bir işlem tablosu alın. Belge bu sekmede ayrıştırılır; bakiyeler ve hesap bilgileri cihazınızdan çıkmaz.",
+    faqTitle: "Akbank ekstre dönüştürme SSS",
+    faq: [
+      {
+        question: "Akbank hesap özeti PDF'ini dönüştürebilir miyim?",
+        answer:
+          "Evet. Akbank Mobil veya İnternet Bankacılığı'ndan indirdiğiniz hesap özetini bu sayfaya bırakın. Redaktix işlem satırlarını ve açılış/kapanış bakiyesini cihazınızda okur.",
+      },
+      {
+        question: "Birden fazla Akbank hesabını birlikte işleyebilir miyim?",
+        answer:
+          "Evet. Birden çok PDF'i aynı anda bırakın; her hesap ayrı sekmede ayrıştırılır ve kendi bakiyesine göre kontrol edilir. İsterseniz tek bir birleşik dosya olarak dışa aktarın.",
+      },
+      {
+        question: "Excel ve CSV arasındaki fark nedir?",
+        answer:
+          "Excel (.xlsx) analiz, pivot tablo ve formüller için uygundur; CSV ise muhasebe veya banka aktarım araçlarına kolayca içe aktarılır. İkisi de aynı ayrıştırılmış işlemlerden üretilir.",
+      },
+      {
+        question: "Dosyam Redaktix sunucularına gidiyor mu?",
+        answer:
+          "Hayır. Dönüştürme için sunucu bileşeni yoktur. Yalnızca aynı kaynaktan uygulama dosyaları yüklenir; ekstre hiçbir istek gövdesine konmaz.",
+      },
+    ],
+  },
 };
 
 for (const slug of Object.keys(PAGES)) {
@@ -561,6 +726,9 @@ ${renderRelatedLinks(slug)}
       </section>
 `;
   html = replaceOnce(html, /(\n\s*<\/main>)/, `\n${sections}$1`, "</main>");
+  // Drop the base template's own JSON-LD so each generated page ships only its
+  // per-bank SoftwareApplication + FAQPage blocks (avoids duplicate/incorrect schema).
+  html = html.replace(/[ \t]*<!-- template-jsonld:start[\s\S]*?<!-- template-jsonld:end -->[ \t]*\r?\n?/g, "");
   html = replaceOnce(html, /(\n\s*<\/head>)/, `\n${renderJsonLd(page, slug)}$1`, "</head>");
 
   return html;

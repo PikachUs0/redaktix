@@ -416,6 +416,74 @@ export const TOOLS = Object.freeze([
     ],
     relatedSlugs: ["redact-iban-from-pdf", "redact-ssn-from-pdf", "remove-pdf-metadata-for-court"],
   }),
+  tool({
+    slug: "kvkk-uyumlu-pdf-karartma",
+    lang: "tr",
+    title: "KVKK Uyumlu PDF Karartma — TCKN & IBAN Gizleme",
+    h1: "KVKK Uyumlu PDF Belge Karartma",
+    keyword: "kvkk uyumlu pdf karartma",
+    presetProfile: "global",
+    activeDetectors: ["tckn", "iban"],
+    defaultStamp: "KVKK",
+    sampleScenario: "iban",
+    introText: "KVKK kapsamındaki kişisel verileri belgeden sunucuya göndermeden karartın. Redaktix sayfayı bu tarayıcıda okur, TCKN ve IBAN'ı checksum ile doğrular, onayladığınız alanları KVKK damgasıyla kalıcı olarak kapatır. %100 Yerel İşleme · 0 KB Yükleme.",
+    exampleCodeOrImage: "TCKN: 10000000146\nIBAN: TR33 0006 1005 1978 6457 8413 26",
+    seoArticle: `<h2>KVKK kapsamında PDF karartma neden önemli?</h2>
+<p>6698 sayılı Kişisel Verilerin Korunması Kanunu (KVKK) kapsamında TCKN, IBAN, kart numarası ve iletişim bilgileri kişisel veri sayılır. Belgeyi çevrim içi bir “ücretsiz PDF düzenleyici”ye yüklemek, veriyi üçüncü bir tarafın sunucusuna kopyalamak anlamına gelir. Redaktix sayfayı tarayıcıda yeniden pikselleştirir, WebAssembly OCR ile cihazınızda okur ve onayladığınız alanları KVKK damgasıyla kalıcı olarak kapatır; dosya hiç yüklenmez.</p>
+<h2>Dört adımda KVKK uyumlu karartma</h2>
+<ol>
+<li><strong>Belgeyi ekleyin.</strong> PDF, taranmış görüntü veya telefon fotoğrafını bırakın.</li>
+<li><strong>Cihazda tarayın.</strong> OCR bu tarayıcıda çalışır; hiçbir metin sunucuya gönderilmez.</li>
+<li><strong>Verileri onaylayın.</strong> TCKN 11 haneli checksum ile, IBAN mod-97 ile doğrulanır; geçersiz değerler inceleme olarak işaretlenir.</li>
+<li><strong>Dışa aktarın.</strong> KVKK damgası piksel katmanına işlenir; paylaşacağınız kopyada seçilebilir metin kalmaz.</li>
+</ol>
+<h2>Kutuyu boyamak karartma değildir</h2>
+<p>PDF görüntüleyicide çizilen siyah dikdörtgen, metnin üzerine eklenen ayrı bir nesnedir; alttaki TCKN veya IBAN hâlâ kopyalanabilir ve aranabilir. Bu araç sayfayı yeniden pikselleştirerek orijinal metin katmanını ve XMP üst verisini çıktıdan çıkarır.</p>
+<h2>Yerel işlemenin avantajı</h2>
+<p>Belge hiçbir zaman istek gövdesine girmediği için üçüncü taraf saklama süresi, yedek veya analitik kaydı oluşmaz. %100 Yerel İşleme · 0 KB Yükleme bunu ifade eder. Bu sayfa teknik bilgi verir; hukuki görüş değildir.</p>`,
+    faqList: [
+      { question: "PDF'i görüntüleyicide karartmak yeterli mi?", answer: "Hayır. Çizilen dikdörtgen yalnızca görüntünün üzerine eklenir; alttaki TCKN veya IBAN seçilebilir ve kopyalanabilir kalır. Bu araç sayfayı piksele dönüştürerek metin katmanını çıkarır." },
+      { question: "Hangi kişisel veriler algılanır?", answer: "Öncelikle TCKN ve IBAN; ayrıca kart numarası, e-posta ve telefon gibi alanlar taranır. TCKN ve IBAN checksum ile doğrulanır, geçersiz değerler otomatik karartılmaz." },
+      { question: "Taranmış ekstre veya fotoğrafta çalışır mı?", answer: "Evet. Algılama metin katmanı yerine işlenen piksellerde çalıştığı için taranmış PDF, PNG veya telefon fotoğrafı ile de kullanılabilir." },
+      { question: "Belgem bir sunucuya yükleniyor mu?", answer: "Hayır. Yükleme uç noktası yoktur; OCR ve karartma bu sekmede yapılır. Sekme kapatıldığında tanınan metin ve kutular silinir." },
+    ],
+    relatedSlugs: ["redact-bank-statement-pdf", "redact-iban-from-pdf", "redact-ssn-from-pdf"],
+  }),
+  tool({
+    slug: "redact-bank-statement-pdf",
+    lang: "en",
+    title: "Redact a Bank Statement PDF Before Sending It to Your Accountant",
+    h1: "Redact a Bank Statement PDF Before Sharing",
+    keyword: "redact bank statement pdf",
+    presetProfile: "global",
+    activeDetectors: ["iban", "credit-card", "routing"],
+    defaultStamp: "CONFIDENTIAL",
+    sampleScenario: "iban",
+    introText: "Your accountant needs the transactions, not your full account access. Redaktix reads the statement PDF in this tab, validates IBANs, card numbers and routing lines, and flattens a CONFIDENTIAL stamp into the copy you send. It also catches card numbers, IBAN, TCKN and VKN. 100% Local Browser Processing · 0 KB Uploaded.",
+    exampleCodeOrImage: "IBAN: GB82 WEST 1234 5698 7654 32\nRouting (ABA): 021000021  Account: 000123456789",
+    seoArticle: `<h2>Why a bank statement needs redaction before sharing</h2>
+<p>A statement carries far more than the rows your accountant needs: the full account and IBAN, card numbers, direct-debit details, and often a running balance. Sending the untouched PDF by email exposes enough information to set up a transfer or a fraudulent debit. Redacting the statement first keeps the transaction history useful while removing the data that grants account access.</p>
+<h2>Covering a line in a PDF viewer is not redaction</h2>
+<p>A black rectangle drawn in Preview, Acrobat, or a browser viewer is painted over the original text, which remains selectable, searchable, and extractable. The file also keeps its author, title, and XMP metadata. This tool avoids that gap: each page is rendered to a canvas, read with WebAssembly OCR on your device, and the page plus the CONFIDENTIAL stamp are flattened into fresh pixels at export.</p>
+<h2>Step by step</h2>
+<ol>
+<li><strong>Drop the statement.</strong> A PDF exported from online banking, a scan, or a phone photo all work.</li>
+<li><strong>Scan locally.</strong> The IBAN detector applies the country length table and mod-97 checksum; card numbers are checked with Luhn; routing numbers with the ABA prefix and checksum.</li>
+<li><strong>Confirm what to hide.</strong> Approve the account, card, and routing values your accountant does not need.</li>
+<li><strong>Export the flattened copy.</strong> Send only that file, and keep the original somewhere private.</li>
+</ol>
+<h2>Why local processing matters for financial data</h2>
+<p>Uploading a statement to an online “free PDF redactor” creates a server-side copy governed by someone else's retention policy. Local processing keeps that copy out of existence: the document never enters a request body, so there is no vendor log, backup, or analytics event to audit. That is what 100% Local Browser Processing · 0 KB Uploaded means.</p>
+<h2>Verify it yourself</h2>
+<p>Open DevTools → Network, enable “Preserve log”, and export the same statement again. The file bytes never appear as an outbound payload; the only traffic is same-origin OCR assets. See <a href="/security/">how local processing works</a>.</p>`,
+    faqList: [
+      { question: "What should I redact before sending a statement to my accountant?", answer: "Keep the transaction rows, dates, and amounts, and cover the full account number, card numbers, IBAN if it is not needed for reconciliation, and any direct-debit details. The reconciliation totals are enough for most bookkeeping." },
+      { question: "Does a black box remove the account number?", answer: "Not in a normal PDF viewer — the text stays selectable underneath. This tool flattens the redacted page into pixels, so the hidden values are not recoverable from the exported file." },
+      { question: "Can I redact a scanned or photo statement?", answer: "Yes. Detection runs on rendered pixels, so an image-only scan or phone photo works without a PDF text layer." },
+      { question: "Is the statement uploaded anywhere?", answer: "No. There is no upload endpoint. The PDF and recognized text stay in this tab's memory and are discarded when you close or refresh the page." },
+    ],
+    relatedSlugs: ["redact-iban-from-pdf", "blur-routing-number", "remove-pdf-metadata-for-court"],
+  }),
 ]);
 
 function tool(config) {
@@ -439,6 +507,7 @@ export function getToolBySlug(slug) {
 export function sitemapPaths() {
   return [
     "/",
+    "/editor.html",
     "/security/",
     "/verify/",
     "/tools/",

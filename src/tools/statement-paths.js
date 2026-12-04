@@ -17,6 +17,11 @@ export const STATEMENT_SLUGS = Object.freeze([
   "barclays-statement-to-excel",
   "hsbc-statement-to-excel",
   "pdf-bank-statement-to-quickbooks-csv",
+  "pdf-bank-statement-to-xero-csv",
+  "pdf-bank-statement-to-wave-csv",
+  "garanti-bbva-ekstre-pdf-excel",
+  "is-bankasi-ekstre-pdf-excel",
+  "akbank-ekstre-pdf-excel",
 ]);
 
 export function statementPublicPath(slug) {

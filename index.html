@@ -36,6 +36,14 @@
       "description": "Local-first redaction tool that detects and hides PII, payment data, and developer secrets in PDFs and screenshots directly in the browser.",
       "applicationCategory": "SecurityApplication",
       "operatingSystem": "Any (Web Browser)",
+      "isAccessibleForFree": true,
+      "featureList": [
+        "100% client-side processing inside the browser",
+        "No file uploads — screenshots and PDFs never leave the device",
+        "Offline-capable redaction using WebAssembly OCR",
+        "Automatic detection of PII, payment data, and developer secrets",
+        "Permanent blackout, blur, and pixelation redactions"
+      ],
       "offers": [
         {
           "@type": "Offer",
@@ -50,6 +58,70 @@
           "price": "24",
           "priceCurrency": "USD",
           "availability": "https://schema.org/InStock"
+        }
+      ]
+    }
+  </script>
+  <script type="application/ld+json">
+    {
+      "@context": "https://schema.org",
+      "@type": "FAQPage",
+      "mainEntity": [
+        {
+          "@type": "Question",
+          "name": "Are my screenshots uploaded to any server?",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "No. Never. Redaktix executes all machine vision, text parsing, and pixel rendering entirely on your machine using WebAssembly and Web Workers. Inspect your browser Network tab to verify zero network requests are dispatched when uploading or editing."
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "Can Redaktix read or train AI models on my screenshots?",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "No. Because the images never reach any external infrastructure, we have zero access to your pixels or data. We cannot train models on your data, sell it, or accidentally expose it in a database breach."
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "Is blackout safer than blur?",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "Yes. While Redaktix offers heavy pixelation and blur options, solid blackout is the gold standard for security. Modern neural networks can sometimes invert shallow blurs, but solid black permanently destroys the underlying pixel data forever."
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "Does it work directly with copied screenshots?",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "Yes. You do not need to save images to your desktop. Press Cmd+Shift+4 or Win+Shift+S, switch to Redaktix, and paste with Cmd+V."
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "Which image formats are supported?",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "Redaktix supports PDF documents plus PNG, JPG, JPEG, and WebP images. Every redaction is flattened into the exported copy, so the hidden pixels are permanently removed from the file you share."
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "Can teams create automatic privacy rules?",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "Yes, on the Team plan you can define organizational presets: automatically mandate blackout for all Stripe keys, mask company-specific email domains, or require confirmation before downloading any image containing unmasked IP addresses."
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "Does Redaktix guarantee every sensitive item will be detected?",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "Automatic detection is an intelligent assistant designed to accelerate your workflow and catch common leaks. However, you always retain full manual control: you can easily drag custom redaction boxes over any unusual or bespoke identifiers before exporting."
+          }
         }
       ]
     }
