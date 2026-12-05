@@ -43,6 +43,11 @@ import {
   stepReviewIndex,
   uniqueZipNames,
 } from "./app.js";
+import {
+  batchZipItems,
+  isBatchZipEnabled,
+  persistBatchScanState,
+} from "./batch-state.js";
 import { loadOcrModule, ocrModuleRequested } from "./ocr-loader.js";
 import { sameTcknGlyph, spatiallyDuplicate } from "./ocr-adaptive.js";
 import { getToolBySlug } from "../tools/registry.js";
@@ -5648,6 +5653,7 @@ document.addEventListener("DOMContentLoaded", () => {
 
       cacheActivePdfPageEdits();
       const total = publishScanDetections(detections, { focusFirst: true, updateCanvas: true });
+      persistActiveBatchScan();
       if (!total) {
         stopReviewSession();
         renderSensitiveDataPanel();
@@ -5713,6 +5719,8 @@ document.addEventListener("DOMContentLoaded", () => {
       thumbnailUrl: "",
       detections: [],
       redactions: [],
+      regions: [],
+      scanned: false,
       width: 0,
       height: 0,
     }));
@@ -5727,10 +5735,18 @@ document.addEventListener("DOMContentLoaded", () => {
   function syncActiveBatchItem() {
     const item = editorState.batchItems.find((entry) => entry.id === editorState.batchActiveId);
     if (!item || !editorState.image) return;
-    item.detections = editorState.detections.map(cloneDetectionForHistory);
-    item.redactions = editorState.redactions.map((redaction) => ({ ...redaction }));
-    item.width = editorState.image.width || editorState.imageWidth;
-    item.height = editorState.image.height || editorState.imageHeight;
+    persistBatchScanState(item, {
+      detections: editorState.detections.map(cloneDetectionForHistory),
+      redactions: editorState.redactions,
+      width: editorState.image.width || editorState.imageWidth,
+      height: editorState.image.height || editorState.imageHeight,
+    });
+  }
+
+  /** Persist the active batch item's resolved scan state after OCR / Hide All. */
+  function persistActiveBatchScan() {
+    if (!editorState.batchActiveId || editorState.pdfSession) return;
+    syncActiveBatchItem();
   }
 
   function decodeFileToCanvas(file) {
@@ -5922,6 +5938,13 @@ document.addEventListener("DOMContentLoaded", () => {
             );
             item.detections = item.detections.filter((detection) => detection?.review?.needsReview);
           }
+          persistBatchScanState(item, {
+            detections: item.detections,
+            redactions: item.redactions,
+            width: item.width,
+            height: item.height,
+            scanned: true,
+          });
           if (editorState.batchActiveId === item.id) {
             editorState.detections = item.detections.map(cloneDetectionForHistory);
             editorState.redactions = item.redactions.map((redaction) => ({ ...redaction }));
@@ -5961,7 +5984,8 @@ document.addEventListener("DOMContentLoaded", () => {
     editorState.file = null;
     editorState.image = canvas;
     if (previousImage && previousImage !== canvas) releaseCanvas(previousImage);
-    editorState.redactions = item.redactions.map((redaction) => ({ ...redaction }));
+    const savedRegions = item.regions?.length ? item.regions : item.redactions;
+    editorState.redactions = savedRegions.map((redaction) => ({ ...redaction }));
     editorState.detections = item.detections.map(cloneDetectionForHistory);
     editorState.reviewFinished = false;
     stopReviewSession();
@@ -5971,7 +5995,7 @@ document.addEventListener("DOMContentLoaded", () => {
     editorState.selectedRedactionId = null;
     resetHistory();
     renderSensitiveDataPanel();
-    showCanvas(canvas, item.file);
+    showCanvas(canvas, item.file, { skipAutoScan: Boolean(item.scanned) });
     if (editorState.detections.length) focusReviewDetection(0);
   }
 
@@ -5998,6 +6022,11 @@ document.addEventListener("DOMContentLoaded", () => {
         ...blackoutDetections(item.detections, item.width, item.height, editorState.activeStamp)
       );
       item.detections = item.detections.filter((detection) => detection?.review?.needsReview);
+      persistBatchScanState(item, {
+        detections: item.detections,
+        redactions: item.redactions,
+        scanned: true,
+      });
     });
     const active = editorState.batchItems.find((item) => item.id === editorState.batchActiveId);
     if (active) {
@@ -6016,7 +6045,7 @@ document.addEventListener("DOMContentLoaded", () => {
 
   async function downloadBatchZip() {
     syncActiveBatchItem();
-    const ready = editorState.batchItems.filter((item) => item.status === "completed");
+    const ready = batchZipItems(editorState.batchItems);
     if (!ready.length || editorState.batchRunning) {
       showStatus("Wait until the batch finishes before downloading.", true);
       return;
@@ -6057,7 +6086,8 @@ document.addEventListener("DOMContentLoaded", () => {
     canvas.height = source.height;
     const context = canvas.getContext("2d", { alpha: false });
     context.drawImage(source, 0, 0);
-    item.redactions.forEach((redaction) => {
+    const regions = item.regions?.length ? item.regions : item.redactions;
+    regions.forEach((redaction) => {
       if (redaction.type === "blackout") {
         context.fillStyle = redaction.color || "#000000";
         context.fillRect(redaction.x, redaction.y, redaction.width, redaction.height);
@@ -6111,7 +6141,9 @@ document.addEventListener("DOMContentLoaded", () => {
     const overall = drawer.querySelector("#batchOverallLabel");
     if (overall) overall.textContent = batchOverallLabel(items);
     const zipButton = drawer.querySelector("#batchDownloadZipButton");
-    if (zipButton) zipButton.disabled = editorState.batchRunning || !items.some((item) => item.status === "completed");
+    if (zipButton) {
+      zipButton.disabled = !isBatchZipEnabled(items, { running: editorState.batchRunning });
+    }
     const list = drawer.querySelector("#batchDrawerList");
     if (!list) return;
     list.innerHTML = items.map((item) => `
@@ -8499,6 +8531,7 @@ document.addEventListener("DOMContentLoaded", () => {
       editorState.detections = editorState.detections.filter((detection) => !applied.has(detection));
     }
 
+    persistActiveBatchScan();
     editorState.reviewFinished = editorState.detections.length === 0;
     if (editorState.reviewFinished) stopReviewSession();
     saveHistory();
