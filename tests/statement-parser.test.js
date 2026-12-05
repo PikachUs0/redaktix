@@ -536,3 +536,242 @@ describe("parseBankStatementPdf — real in-memory PDF", () => {
     assert.equal(result.summary.reconciled, true);
   });
 });
+
+describe("parseExtractedPages — negative running balance", () => {
+  it("preserves leading minus signs in US-format overdraft balances", () => {
+    const page = {
+      pageNumber: 1,
+      items: [
+        cell("Date", 50, 700),
+        cell("Description", 150, 700),
+        cell("Amount", 350, 700),
+        cell("Balance", 550, 700),
+        cell("Opening Balance", 50, 680),
+        cell("1,000.00", 550, 680),
+        cell("01/01/2026", 50, 660),
+        cell("Overdraft Fees", 150, 660),
+        cell("-11,652.45", 350, 660),
+        cell("-10,652.45", 550, 660),
+        cell("01/02/2026", 50, 640),
+        cell("Deposit", 150, 640),
+        cell("1,000.00", 350, 640),
+        cell("(9,652.45)", 550, 640),
+      ],
+    };
+
+    const result = parseExtractedPages([page]);
+    const [fees, deposit] = result.transactions;
+
+    assert.equal(fees.debit, 11652.45);
+    assert.equal(fees.balance, -10652.45);
+    assert.equal(deposit.credit, 1000);
+    assert.equal(deposit.balance, -9652.45);
+    assert.deepEqual(
+      result.transactions.map((tx) => tx.balanceStatus),
+      ["verified", "verified"],
+    );
+    assert.equal(result.summary.reconciled, true);
+  });
+
+  it("preserves accounting parentheses in Turkish-format overdraft balances", () => {
+    const page = {
+      pageNumber: 1,
+      items: [
+        cell("Date", 50, 700),
+        cell("Description", 150, 700),
+        cell("Amount", 350, 700),
+        cell("Balance", 550, 700),
+        cell("Opening Balance", 50, 680),
+        cell("50.000,00 TL", 550, 680),
+        cell("01.10.2026", 50, 660),
+        cell("Kredi Kartı", 150, 660),
+        cell("-60.652,45 TL", 350, 660),
+        cell("(10.652,45)", 550, 660),
+        cell("02.10.2026", 50, 640),
+        cell("Maaş", 150, 640),
+        cell("1.000,00 TL", 350, 640),
+        cell("(9.652,45)", 550, 640),
+      ],
+    };
+
+    const result = parseExtractedPages([page]);
+    const [card, salary] = result.transactions;
+
+    assert.equal(card.debit, 60652.45);
+    assert.equal(card.balance, -10652.45);
+    assert.equal(salary.credit, 1000);
+    assert.equal(salary.balance, -9652.45);
+    assert.deepEqual(
+      result.transactions.map((tx) => tx.balanceStatus),
+      ["verified", "verified"],
+    );
+  });
+});
+
+describe("parseExtractedPages — non-transaction rows", () => {
+  it("captures opening/closing balances and drops carry-forward rows", () => {
+    const page = {
+      pageNumber: 1,
+      items: [
+        cell("Date", 50, 700),
+        cell("Description", 150, 700),
+        cell("Debit", 350, 700),
+        cell("Credit", 450, 700),
+        cell("Balance", 550, 700),
+        cell("DEVİR BAKİYESİ", 50, 680),
+        cell("85.400,00 TL", 550, 680),
+        cell("01.10.2026", 50, 660),
+        cell("Kira", 150, 660),
+        cell("1.400,00 TL", 350, 660),
+        cell("84.000,00 TL", 550, 660),
+        cell("NAKLİ YEKÜN", 50, 640),
+        cell("84.000,00 TL", 550, 640),
+        cell("02.10.2026", 50, 620),
+        cell("Maaş", 150, 620),
+        cell("500,00 TL", 450, 620),
+        cell("84.500,00 TL", 550, 620),
+        cell("DÖNEM SONU KAPANIŞ BAKİYESİ", 50, 600),
+        cell("84.500,00 TL", 550, 600),
+      ],
+    };
+
+    const result = parseExtractedPages([page]);
+
+    assert.equal(result.metadata.openingBalance, 85400);
+    assert.equal(result.metadata.closingBalance, 84500);
+    assert.equal(result.transactions.length, 2);
+    assert.equal(result.transactions[0].description, "Kira");
+    assert.equal(result.transactions[1].description, "Maaş");
+    assert.ok(
+      result.transactions.every(
+        (tx) => !/DEVİR|NAKL|KAPANIŞ/i.test(tx.description),
+      ),
+    );
+    assert.deepEqual(
+      result.transactions.map((tx) => tx.balanceStatus),
+      ["verified", "verified"],
+    );
+  });
+});
+
+describe("parseExtractedPages — header, footer and summary isolation", () => {
+  it("does not bleed statement periods, footers, banners, or summary tables", () => {
+    const page = {
+      pageNumber: 1,
+      items: [
+        cell("Ekstre Dönemi: 01.10.2026 - 31.10.2026", 50, 780),
+        cell("Date", 50, 760),
+        cell("Description", 150, 760),
+        cell("Debit", 350, 760),
+        cell("Credit", 450, 760),
+        cell("Balance", 550, 760),
+        cell("Opening Balance", 50, 740),
+        cell("1.000,00 TL", 550, 740),
+        cell("01.10.2026", 50, 720),
+        cell("Kira", 150, 720),
+        cell("100,00 TL", 350, 720),
+        cell("900,00 TL", 550, 720),
+        cell("Sayfa 1 / 2", 250, 700),
+        cell("BÖLÜM 2:", 50, 680),
+        cell("Posting Date", 50, 660),
+        cell("02.10.2026", 50, 640),
+        cell("Maaş", 150, 640),
+        cell("50,00 TL", 450, 640),
+        cell("950,00 TL", 550, 640),
+        cell("DOĞRULAMA KONTROL ÖZETİ", 50, 620),
+        cell("Toplam İşlem 2", 50, 600),
+        cell("Doğrulanan İşlem 2", 50, 580),
+      ],
+    };
+
+    const result = parseExtractedPages([page]);
+
+    assert.equal(result.transactions.length, 2);
+    assert.equal(result.transactions[0].description, "Kira");
+    assert.equal(result.transactions[1].description, "Maaş");
+    assert.ok(
+      result.transactions.every(
+        (tx) =>
+          !/Ekstre Dönemi|Sayfa|BÖLÜM|Posting Date|DOĞRULAMA/i.test(tx.description),
+      ),
+    );
+    assert.deepEqual(
+      result.transactions.map((tx) => tx.balanceStatus),
+      ["verified", "verified"],
+    );
+  });
+});
+
+describe("parseExtractedPages — multi-currency sections", () => {
+  it("resets reconciliation per currency and preserves multi-line tails", () => {
+    const page = {
+      pageNumber: 1,
+      items: [
+        cell("Ekstre Dönemi: 01.10.2026 - 31.10.2026", 50, 800),
+        cell("BÖLÜM 1: VADESİZ TRY HESABI", 50, 780),
+        cell("Date", 50, 760),
+        cell("Description", 150, 760),
+        cell("Debit", 350, 760),
+        cell("Credit", 450, 760),
+        cell("Balance", 550, 760),
+        cell("DEVİR BAKİYESİ", 50, 740),
+        cell("85.400,00 TL", 550, 740),
+        cell("01.10.2026", 50, 720),
+        cell("Kira Ödemesi", 150, 720),
+        cell("1.400,00 TL", 350, 720),
+        cell("84.000,00 TL", 550, 720),
+        cell("NAKLİ YEKÜN", 50, 700),
+        cell("84.000,00 TL", 550, 700),
+        cell("Sayfa 1 / 2", 250, 680),
+        cell("BÖLÜM 2: VADESİZ USD HESABI", 50, 660),
+        cell("Date", 50, 640),
+        cell("Description", 150, 640),
+        cell("Debit", 350, 640),
+        cell("Credit", 450, 640),
+        cell("Balance", 550, 640),
+        cell("OPEN-USD", 50, 620),
+        cell("24.500,50", 550, 620),
+        cell("02.10.2026", 50, 600),
+        cell("Havale", 150, 600),
+        cell("1.000,00", 450, 600),
+        cell("25.500,50", 550, 600),
+        cell("KKDF+BSMV:", 150, 580),
+        cell("469.43 TRY", 400, 580),
+        cell("03.10.2026", 50, 560),
+        cell("Komisyon", 150, 560),
+        cell("50,00", 350, 560),
+        cell("25.450,50", 550, 560),
+        cell("DOĞRULAMA KONTROL ÖZETİ", 50, 540),
+        cell("Toplam İşlem 3", 50, 520),
+        cell("CLOSE-USD", 50, 500),
+        cell("25.450,50", 550, 500),
+      ],
+    };
+
+    const result = parseExtractedPages([page]);
+
+    assert.equal(result.transactions.length, 3);
+    const [rent, transfer, fee] = result.transactions;
+
+    assert.equal(rent.currency, "TRY");
+    assert.equal(rent.balance, 84000);
+    assert.equal(rent.expectedBalance, 84000);
+    assert.equal(rent.balanceStatus, "verified");
+
+    assert.equal(transfer.currency, "USD");
+    assert.equal(transfer.balance, 25500.5);
+    assert.equal(transfer.expectedBalance, 25500.5);
+    assert.equal(transfer.balanceStatus, "verified");
+    assert.equal(transfer.description, "Havale KKDF+BSMV: 469.43 TRY");
+
+    assert.equal(fee.currency, "USD");
+    assert.equal(fee.balance, 25450.5);
+    assert.equal(fee.balanceStatus, "verified");
+
+    assert.deepEqual(result.metadata.sections, [
+      { currency: "TRY", openingBalance: 85400, closingBalance: null },
+      { currency: "USD", openingBalance: 24500.5, closingBalance: 25450.5 },
+    ]);
+    assert.equal(result.summary.mismatchCount, 0);
+  });
+});

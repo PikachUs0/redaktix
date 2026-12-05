@@ -30,6 +30,13 @@ export function detectCurrencySymbol(text) {
   return '';
 }
 
+/** Explicit ISO currency code in a label, e.g. "VADESİZ USD HESABI" -> USD. */
+export function detectCurrencyCode(text) {
+  const s = String(text ?? '');
+  const match = s.match(/\b(USD|EUR|GBP|TRY)\b/);
+  return match ? match[1] : detectCurrencySymbol(s);
+}
+
 export function parseStatementDate(token) {
   if (token == null) return null;
   const s = String(token).trim().replace(/\s+/g, ' ');
@@ -164,6 +171,7 @@ export function parseStatementAmount(token) {
 
 const BOILERPLATE = [
   /Page\s+\d+\s+of\s+\d+/i,
+  /Sayfa\s+\d+\s*\/\s*\d+/i,
   /Continued on next page/i,
   /Member FDIC/i,
   /Account Summary/i,
@@ -177,10 +185,31 @@ export function isBoilerplateLine(text) {
   return BOILERPLATE.some((re) => re.test(s));
 }
 
+/**
+ * Classify a line that carries an account balance but is not a posted
+ * transaction. `opening` / `closing` should be captured for reconciliation;
+ * `carry` (page carry-forward subtotal) must be skipped entirely.
+ * @returns {'opening'|'closing'|'carry'|null}
+ */
 export function classifyBalanceSummaryLine(text) {
   const s = String(text ?? '');
+
   if (/opening\s+balance|beginning\s+balance|previous\s+balance/i.test(s)) return 'opening';
   if (/ending\s+balance|closing\s+balance/i.test(s)) return 'closing';
+
+  // Turkish / bank-specific opening rows: DEVİR, DEVREDEN BAKİYE, OPEN-USD.
+  if (/\bDEV[İI]R(?:EDEN)?\b/.test(s)) return 'opening';
+  if (/\bOPEN[-\s](?:USD|EUR|GBP|TRY)\b/i.test(s)) return 'opening';
+
+  // Closing rows: KAPANIŞ, DÖNEM SONU KAPANIŞ BAKİYESİ, CLOSE-USD.
+  if (/KAPAN[Iİ][ŞS]/.test(s)) return 'closing';
+  if (/\bCLOSE[-\s](?:USD|EUR|GBP|TRY)\b/i.test(s)) return 'closing';
+
+  // Page carry-forward subtotals: NAKİL, NAKLİ YEKÜN, BROUGHT/CARRIED FORWARD.
+  if (/\bNAK[İI]L\b/.test(s) || /\bNAKL[İI]\s+YEK[ÜU]N\b/.test(s)) return 'carry';
+  if (/[ÖO]NCEK[İI]\s+SAYFADAN\s+NAK[İI]L/.test(s)) return 'carry';
+  if (/brought\s+forward|carried\s+forward/i.test(s)) return 'carry';
+
   return null;
 }
 
@@ -191,6 +220,7 @@ const PAGE_HEADER_LABELS = [
   /\bstatement\s+(?:period|date|cycle)\s*:/i,
   /\b(?:iban|swift|bic)\s*:/i,
   /\bpage\s+\d+\s+of\s+\d+/i,
+  /\bekstre\s+d[öo]nemi\s*:/i,
 ];
 
 /**
@@ -202,8 +232,13 @@ const PAGE_HEADER_LABELS = [
 export function isPageHeaderBanner(text) {
   const s = String(text ?? '').replace(/\s+/g, ' ').trim();
   if (!s) return false;
-  const hits = PAGE_HEADER_LABELS.filter((re) => re.test(s)).length;
   if (/\bpage\s+\d+\s+of\s+\d+/i.test(s)) return true;
+  if (/\bekstre\s+d[öo]nemi\s*:/i.test(s)) return true;
+  // A lone column title row ("Posting Date") must never merge into a row.
+  if (/^(?:posting|value|transaction)\s+date$/i.test(s) || /^[İI][ŞS]LEM\s+TAR[İI]H[İI]$/i.test(s)) {
+    return true;
+  }
+  const hits = PAGE_HEADER_LABELS.filter((re) => re.test(s)).length;
   if (s.includes('|') && hits >= 1) return true;
   return hits >= 2;
 }
@@ -219,6 +254,13 @@ const SECTION_BANNERS = [
   /^daily\s+balance[s]?$/i,
   /^checks?\s+(?:posted|cleared|paid)$/i,
   /^posted\s+transactions?$/i,
+  // Post-table verification summary blocks are not row text.
+  // No trailing \b: "İ" is not a JS \w char, so a boundary after "ÖZETİ" never matches.
+  /\bDO[ĞG]RULAMA\s+KONTROL\s+[ÖO]ZET[İI]/,
+  /^toplam\s+[İI]şlem\b/i,
+  /^do[ğg]rulanan\s+[İI]şlem\b/i,
+  /^total\s+(?:transactions|credits|debits)\b/i,
+  /^verified\s+transactions?\b/i,
 ];
 
 /**
@@ -233,6 +275,26 @@ export function classifySectionBanner(text) {
     return 'pending';
   }
   return SECTION_BANNERS.some((re) => re.test(s)) ? 'section' : null;
+}
+
+const ACCOUNT_SECTION_PATTERNS = [
+  /\bVADES[İI]Z\b/,
+  /\bHESAB[Iİ]\b/,
+  /\bB[ÖO]L[ÜU]M\b/,
+  /\bSECTION\b/i,
+  /\bACCOUNT\s+(?:SUMMARY|DETAILS?)\b/i,
+];
+
+/**
+ * Detect an account/currency section header (e.g. "BÖLÜM 2: VADESİZ USD HESABI").
+ * Returns `{ currency }` (currency '' when the banner has no ISO code) or null.
+ * @returns {{ currency: string }|null}
+ */
+export function detectAccountSection(text) {
+  const s = String(text ?? '').replace(/\s+/g, ' ').trim();
+  if (!s) return null;
+  if (!ACCOUNT_SECTION_PATTERNS.some((re) => re.test(s))) return null;
+  return { currency: detectCurrencyCode(s) };
 }
 
 const REFERENCE_PATTERN =

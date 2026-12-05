@@ -8,6 +8,7 @@ import {
   round2, detectCurrencySymbol, parseStatementDate,
   parseStatementAmount, isBoilerplateLine, classifyBalanceSummaryLine,
   isPageHeaderBanner, classifySectionBanner, extractReference,
+  detectAccountSection,
 } from './statement-normalize.js';
 
 const HEADER_ROLES = [
@@ -90,7 +91,8 @@ function assignColumns(amounts, anchors) {
         (best, candidate) => (Math.abs(amount.x - anchors[candidate]) < Math.abs(amount.x - anchors[best]) ? candidate : best),
         anchored[0],
       );
-      if (role === 'balance') result.balance = amount.value;
+      // Balances must keep their sign so overdrafts stay negative.
+      if (role === 'balance') result.balance = amount.isNegative ? -amount.value : amount.value;
       else if (role === 'debit') result.debit = round2(result.debit + amount.value);
       else if (role === 'credit') result.credit = round2(result.credit + amount.value);
       else if (amount.isNegative || amount.explicitSign === 'debit') result.debit = round2(result.debit + amount.value);
@@ -100,7 +102,8 @@ function assignColumns(amounts, anchors) {
   }
 
   if (amounts.length >= 2) {
-    result.balance = amounts[amounts.length - 1].value;
+    const last = amounts[amounts.length - 1];
+    result.balance = last.isNegative ? -last.value : last.value;
     const head = amounts.slice(0, -1);
     if (head.length > 1) {
       result.debit = head[0].value;
@@ -130,6 +133,10 @@ export function parseExtractedPages(pages, options = {}) {
   const yTolerance = options.yTolerance ?? 3.5;
   const anchors = { date: null, description: null, debit: null, credit: null, amount: null, balance: null };
   const transactions = [];
+  // Parallel to `transactions`: which currency section each row belongs to.
+  const transactionSections = [];
+  const sections = [];
+  let currentSection = null;
   let pendingSection = false;
   const metadata = {
     pageCount: pages.length,
@@ -137,6 +144,20 @@ export function parseExtractedPages(pages, options = {}) {
     closingBalance: null,
     hasBalanceColumn: false,
     detectedCurrency: '',
+    sections,
+  };
+
+  /** Create the implicit (single-account) section on first use. */
+  const ensureSection = () => {
+    if (!currentSection) {
+      currentSection = {
+        currency: metadata.detectedCurrency || '',
+        openingBalance: null,
+        closingBalance: null,
+      };
+      sections.push(currentSection);
+    }
+    return currentSection;
   };
 
   pages.forEach((page, pageIndex) => {
@@ -157,6 +178,18 @@ export function parseExtractedPages(pages, options = {}) {
           pendingSection = sectionKind === 'pending';
           continue;
         }
+        const accountSection = detectAccountSection(rowText);
+        if (accountSection) {
+          // A new account/currency banner resets the running-balance chain.
+          currentSection = {
+            currency: accountSection.currency || metadata.detectedCurrency || '',
+            openingBalance: null,
+            closingBalance: null,
+          };
+          sections.push(currentSection);
+          pendingSection = false;
+          continue;
+        }
         if (isPageHeaderBanner(rowText)) continue;
         const header = readHeader(row);
         if (header) {
@@ -170,15 +203,20 @@ export function parseExtractedPages(pages, options = {}) {
       const amounts = collectAmounts(row, dateInfo ? dateInfo.items : []);
       const summaryKind = classifyBalanceSummaryLine(rowText);
       if (summaryKind) {
-        if (amounts.length) {
-          const value = amounts[amounts.length - 1].value;
-          if (summaryKind === 'opening') metadata.openingBalance = value;
-          else metadata.closingBalance = value;
+        // Opening/closing rows seed reconciliation; carry-forward subtotals are
+        // skipped entirely and never become transactions.
+        if (summaryKind !== 'carry' && amounts.length) {
+          const section = ensureSection();
+          const amount = amounts[amounts.length - 1];
+          const value = round2(amount.isNegative ? -amount.value : amount.value);
+          if (summaryKind === 'opening') section.openingBalance = value;
+          else if (summaryKind === 'closing') section.closingBalance = value;
         }
         continue;
       }
 
       if (dateInfo) {
+        const section = ensureSection();
         for (const amount of amounts) {
           if (!metadata.detectedCurrency && amount.currency) metadata.detectedCurrency = amount.currency;
         }
@@ -194,6 +232,7 @@ export function parseExtractedPages(pages, options = {}) {
           date: dateInfo.date,
           rawDate: dateInfo.rawDate,
           description,
+          currency: section.currency || '',
           ...(reference ? { reference } : {}),
           ...(pendingSection ? { status: 'pending' } : {}),
           debit: round2(debit),
@@ -204,29 +243,59 @@ export function parseExtractedPages(pages, options = {}) {
           discrepancy: null,
           balanceStatus: 'unverified',
         });
-      } else if (transactions.length && amounts.length === 0) {
-        const previous = transactions[transactions.length - 1];
-        previous.description = previous.description ? `${previous.description} ${rowText}` : rowText;
+        transactionSections.push(section);
+      } else if (transactions.length) {
+        // Never merge banners, page headers, section titles, balance-summary
+        // rows, or residual summary-table text into the previous description.
+        const isNoise = isPageHeaderBanner(rowText)
+          || classifySectionBanner(rowText)
+          || detectAccountSection(rowText)
+          || classifyBalanceSummaryLine(rowText);
+        // Merge continuation text even when the line carries an amount (e.g. a
+        // trailing "KKDF+BSMV: 469.43 TRY" note) as long as it has real text.
+        const hasText = row.items.some((item) => !amounts.some((amount) => amount.item === item));
+        if (hasText && !isNoise) {
+          const previous = transactions[transactions.length - 1];
+          previous.description = previous.description ? `${previous.description} ${rowText}` : rowText;
+        }
       }
     }
   });
 
-  const firstWithBalance = transactions.find((tx) => tx.balance !== null);
-  let runningBalance = metadata.openingBalance;
-  if (runningBalance == null && firstWithBalance) {
-    runningBalance = round2(firstWithBalance.balance - firstWithBalance.credit + firstWithBalance.debit);
+  // Reconcile each currency section independently, seeded by its opening balance
+  // so the first row of every section verifies against its own chain.
+  for (const section of sections) {
+    let runningBalance = section.openingBalance;
+    const sectionTransactions = transactions.filter((tx, index) => transactionSections[index] === section);
+    if (runningBalance == null) {
+      const firstWithBalance = sectionTransactions.find((tx) => tx.balance !== null);
+      if (firstWithBalance) {
+        runningBalance = round2(firstWithBalance.balance - firstWithBalance.credit + firstWithBalance.debit);
+      }
+    }
+    for (const tx of sectionTransactions) {
+      if (tx.balance !== null && runningBalance !== null) {
+        const expectedBalance = round2(runningBalance + tx.credit - tx.debit);
+        const diff = round2(tx.balance - expectedBalance);
+        tx.expectedBalance = expectedBalance;
+        tx.balanceStatus = Math.abs(diff) <= 0.01 ? 'verified' : 'mismatch';
+        tx.discrepancy = tx.balanceStatus === 'verified' ? 0 : diff;
+        runningBalance = tx.balance;
+      }
+    }
   }
 
   for (const tx of transactions) {
-    if (tx.balance !== null && runningBalance !== null) {
-      const expectedBalance = round2(runningBalance + tx.credit - tx.debit);
-      const diff = round2(tx.balance - expectedBalance);
-      tx.expectedBalance = expectedBalance;
-      tx.balanceStatus = Math.abs(diff) <= 0.01 ? 'verified' : 'mismatch';
-      tx.discrepancy = tx.balanceStatus === 'verified' ? 0 : diff;
-      runningBalance = tx.balance;
-    }
     metadata.hasBalanceColumn = metadata.hasBalanceColumn || tx.balance !== null;
+  }
+
+  // Keep the top-level balance fields meaningful for single-account views.
+  if (sections.length) {
+    metadata.openingBalance = sections[0].openingBalance;
+    const closingSections = sections.filter((section) => section.closingBalance != null);
+    metadata.closingBalance = closingSections.length
+      ? closingSections[closingSections.length - 1].closingBalance
+      : null;
   }
 
   const verifiedCount = transactions.filter((tx) => tx.balanceStatus === 'verified').length;

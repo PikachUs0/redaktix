@@ -41,6 +41,8 @@ function pageShell({ title, lang = "en", description, canonicalPath, jsonLdBlock
 <title>${escapeHtml(title)}</title>
 <meta name="description" content="${escapeHtml(description)}">
 <link rel="canonical" href="${escapeHtml(canonicalPath)}">
+<link rel="icon" type="image/png" sizes="32x32" href="/favicon-32x32.png">
+<link rel="apple-touch-icon" href="/apple-touch-icon.png">
 ${ogTags}<link rel="stylesheet" href="${escapeHtml(styleHref)}">
 ${extraStyleTag}
 ${blocks}
@@ -69,6 +71,9 @@ const TOOL_DROPZONE_EXTRA_STYLES = `.tool-sample-row{display:flex;flex-wrap:wrap
 .tool-related h2{margin:0 0 8px;font-size:1.1rem}
 .tool-related ul{margin:0;padding-left:18px}
 .tool-related li{margin:4px 0}`;
+
+const TOOL_BRAND_IMG = `<img src="/logo-192.png" alt="Redaktix" width="28" height="28" style="border-radius:6px;vertical-align:middle;margin-right:8px">`;
+const TOOL_HEADER = `<header class="tool-header" data-pwa-install-mount><a class="tool-brand" href="/">${TOOL_BRAND_IMG}Redaktix</a><a class="tool-trust" href="/security/">🟢 100% Local Processing (Zero Data Upload)</a></header>`;
 
 export function renderToolPage(entry, options = {}) {
   const styleHref = options.styleHref || "/src/css/tool-page.css";
@@ -115,7 +120,7 @@ export function renderToolPage(entry, options = {}) {
 <a href="/verify/">Verify</a>
 <a href="/tools/">All Tools</a>
 </nav>`;
-  const body = `<header class="tool-header" data-pwa-install-mount><a class="tool-brand" href="/">Redaktix</a><a class="tool-trust" href="/security/">🟢 100% Local Processing (Zero Data Upload)</a></header>
+  const body = `${TOOL_HEADER}
 ${topNav}
 <main class="tool-main" data-tool-slug="${escapeHtml(entry.slug)}">
 <h1>${escapeHtml(entry.h1)}</h1>
@@ -160,7 +165,7 @@ ${faqHtml}
 export function renderToolsIndex(options = {}) {
   const styleHref = options.styleHref || "/src/css/tool-page.css";
   const links = TOOLS.map((entry) => `<li><a href="${escapeHtml(toolPublicPath(entry))}">${escapeHtml(entry.h1)}</a><p>${escapeHtml(entry.introText)}</p></li>`).join("");
-  const body = `<header class="tool-header" data-pwa-install-mount><a class="tool-brand" href="/">Redaktix</a><a class="tool-trust" href="/security/">🟢 100% Local Processing (Zero Data Upload)</a></header>
+  const body = `${TOOL_HEADER}
 <main class="tool-main">
 <h1>Screenshot redaction tools</h1>
 <p class="tool-intro">Each tool opens Redaktix with one detector preset. OCR stays in the browser and starts only after you drop, paste, or select a screenshot.</p>
@@ -180,7 +185,7 @@ export function renderToolsIndex(options = {}) {
 export function renderSecurityPage(options = {}) {
   const styleHref = options.styleHref || "/src/css/tool-page.css";
   const origin = originFor(options.env);
-  const body = `<header class="tool-header" data-pwa-install-mount><a class="tool-brand" href="/">Redaktix</a><a class="tool-trust" href="/security/">🟢 100% Local Processing (Zero Data Upload)</a></header>
+  const body = `${TOOL_HEADER}
 <main class="tool-main">
 <h1>Local-first processing</h1>
 <p class="tool-intro">Redaktix reads a screenshot with Tesseract.js compiled to WebAssembly in this browser. The image pixels and the recognized text stay in tab memory. They are not copied into a request body and they do not leave the browser.</p>

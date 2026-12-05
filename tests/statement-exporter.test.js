@@ -33,6 +33,7 @@ function makeParsed(overrides = {}) {
         date: '2024-01-03',
         rawDate: '01/03/2024',
         description: 'Salary Deposit',
+        currency: 'USD',
         debit: 0,
         credit: 500,
         netAmount: 500,
@@ -47,6 +48,7 @@ function makeParsed(overrides = {}) {
         date: '2024-01-05',
         rawDate: '01/05/2024',
         description: 'Coffee Shop',
+        currency: 'USD',
         debit: 12.5,
         credit: 0,
         netAmount: -12.5,
@@ -61,6 +63,7 @@ function makeParsed(overrides = {}) {
         date: '2024-01-10',
         rawDate: '01/10/2024',
         description: 'Rent Payment',
+        currency: 'USD',
         debit: 362,
         credit: 0,
         netAmount: -362,
@@ -91,11 +94,11 @@ describe('statement-exporter — CSV builders', () => {
 
     assert.equal(
       lines[0],
-      'Date,Description,Debit,Credit,Net Amount,Balance,Status,Discrepancy',
+      'Date,Description,Currency,Debit,Credit,Net Amount,Balance,Status,Discrepancy',
     );
-    assert.equal(lines[1], '2024-01-03,Salary Deposit,0,500,500,1500,verified,0');
-    assert.equal(lines[2], '2024-01-05,Coffee Shop,12.5,0,-12.5,1487.5,verified,0');
-    assert.equal(lines[3], '2024-01-10,Rent Payment,362,0,-362,1125.5,verified,0');
+    assert.equal(lines[1], '2024-01-03,Salary Deposit,USD,0,500,500,1500,verified,0');
+    assert.equal(lines[2], '2024-01-05,Coffee Shop,USD,12.5,0,-12.5,1487.5,verified,0');
+    assert.equal(lines[3], '2024-01-10,Rent Payment,USD,362,0,-362,1125.5,verified,0');
     assert.equal(lines.length, 4);
   });
 
@@ -186,7 +189,7 @@ describe('statement-exporter — description hygiene & pending rows', () => {
     });
 
     const lines = toLines(buildCleanCsv(parsed));
-    assert.equal(lines[1], '2024-01-05,Coffee Shop,12.5,0,-12.5,1487.5,pending,0');
+    assert.equal(lines[1], '2024-01-05,Coffee Shop,USD,12.5,0,-12.5,1487.5,pending,0');
   });
 });
 
@@ -226,11 +229,12 @@ describe('statement-exporter — workbooks', () => {
 
     const txRows = XLSX.utils.sheet_to_json(wb.Sheets.Transactions, { header: 1 });
     assert.equal(txRows[0][0], 'Date');
-    assert.equal(txRows[0][2], 'Debit');
+    assert.equal(txRows[0][2], 'Currency');
     assert.equal(txRows[1][0], '2024-01-03');
     assert.equal(txRows[1][1], 'Salary Deposit');
-    assert.equal(txRows[2][4], -12.5);
-    assert.equal(txRows[3][6], 'verified');
+    assert.equal(txRows[1][2], 'USD');
+    assert.equal(txRows[2][5], -12.5);
+    assert.equal(txRows[3][7], 'verified');
 
     const summaryRows = XLSX.utils.sheet_to_json(wb.Sheets.Summary, { header: 1 });
     const metrics = Object.fromEntries(
@@ -342,6 +346,6 @@ describe('statement-exporter — zip packaging', () => {
     const zip = await readZip(blob);
     assert.ok(zip.file('January.csv'));
     const csv = await zip.file('January.csv').async('string');
-    assert.ok(csv.startsWith('Date,Description,Debit,Credit,Net Amount,Balance,Status,Discrepancy'));
+    assert.ok(csv.startsWith('Date,Description,Currency,Debit,Credit,Net Amount,Balance,Status,Discrepancy'));
   });
 });

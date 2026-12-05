@@ -29,7 +29,7 @@ describe("/verify/ page integration", () => {
 
   it("reuses the tool-page shell instead of a bespoke header/footer", () => {
     assert.match(VERIFY_HTML, /<header class="tool-header" data-pwa-install-mount>/);
-    assert.match(VERIFY_HTML, /class="tool-brand" href="\/">Redaktix</);
+    assert.match(VERIFY_HTML, /class="tool-brand" href="\/"><img src="\/logo-192\.png"[^>]*>Redaktix</);
     assert.match(VERIFY_HTML, /class="tool-trust" href="\/security\/"/);
     assert.match(VERIFY_HTML, /<main class="tool-main verify-main">/);
     assert.match(VERIFY_HTML, /<footer class="tool-footer">/);

@@ -12,7 +12,7 @@ import JSZip from 'jszip';
 import { extractReference, stripTrailingTypeToken } from './statement-normalize.js';
 
 const CLEAN_COLUMNS = [
-  'Date', 'Description', 'Debit', 'Credit', 'Net Amount', 'Balance', 'Status', 'Discrepancy',
+  'Date', 'Description', 'Currency', 'Debit', 'Credit', 'Net Amount', 'Balance', 'Status', 'Discrepancy',
 ];
 const ACCOUNTING_COLUMNS = ['Date', 'Description', 'Amount'];
 const XERO_COLUMNS = ['Date', 'Amount', 'Payee', 'Description', 'Reference'];
@@ -32,6 +32,7 @@ function cleanRow(tx) {
   return [
     tx.date ?? '',
     tx.description ?? '',
+    tx.currency ?? '',
     money(tx.debit),
     money(tx.credit),
     money(tx.netAmount),
@@ -143,7 +144,7 @@ export function buildWorkbookBuffer(parsed, options = {}) {
     ...transactionsOf(parsed).map(cleanRow),
   ]);
   txSheet['!cols'] = [
-    { wch: 12 }, { wch: 44 }, { wch: 12 }, { wch: 12 },
+    { wch: 12 }, { wch: 44 }, { wch: 10 }, { wch: 12 }, { wch: 12 },
     { wch: 12 }, { wch: 12 }, { wch: 12 }, { wch: 12 },
   ];
   XLSX.utils.book_append_sheet(wb, txSheet, 'Transactions');
@@ -233,8 +234,8 @@ export function buildConsolidatedWorkbookBuffer(entries = [], options = {}) {
     ...flattened.map(({ fileName, tx }) => [fileName, ...cleanRow(tx)]),
   ]);
   allSheet['!cols'] = [
-    { wch: 24 }, { wch: 12 }, { wch: 44 }, { wch: 12 }, { wch: 12 },
-    { wch: 12 }, { wch: 12 }, { wch: 12 }, { wch: 12 },
+    { wch: 24 }, { wch: 12 }, { wch: 44 }, { wch: 10 }, { wch: 12 },
+    { wch: 12 }, { wch: 12 }, { wch: 12 }, { wch: 12 }, { wch: 12 },
   ];
   XLSX.utils.book_append_sheet(wb, allSheet, 'All Transactions');
 
