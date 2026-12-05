@@ -66,3 +66,36 @@ export function batchZipItems(items) {
   if (!Array.isArray(items)) return [];
   return items.filter((item) => hasBatchRegions(item) || item?.status === "completed");
 }
+
+/**
+ * True when the toolbar label dropdown is on its "None" option. The editor
+ * stores the raw option value (an empty string for "None (Solid Black)");
+ * `"none"` is also accepted so older/restored state keeps working.
+ */
+export function isStampModeNone(value) {
+  if (value == null) return true;
+  const normalized = String(value).trim().toLowerCase();
+  return normalized === "" || normalized === "none";
+}
+
+/**
+ * Resolve the stamp text an auto-redaction region should carry. When the
+ * toolbar label mode is "None" this is always empty, so detector defaults
+ * (e.g. a "PII" stamp) can never leak into the box.
+ */
+export function resolveAutoRedactionStamp(selection) {
+  return isStampModeNone(selection) ? "" : String(selection).trim();
+}
+
+/**
+ * Return redaction regions with stamp text removed when "None" is selected.
+ * Used before interactive painting and before PNG/PDF/ZIP export so applied
+ * labels disappear even on regions created while a label was active.
+ */
+export function regionsForStampMode(regions, selection) {
+  if (!Array.isArray(regions)) return [];
+  if (!isStampModeNone(selection)) return regions;
+  return regions.map((region) =>
+    region && typeof region === "object" ? { ...region, stampText: undefined } : region
+  );
+}

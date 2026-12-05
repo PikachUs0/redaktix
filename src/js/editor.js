@@ -46,7 +46,10 @@ import {
 import {
   batchZipItems,
   isBatchZipEnabled,
+  isStampModeNone,
   persistBatchScanState,
+  regionsForStampMode,
+  resolveAutoRedactionStamp,
 } from "./batch-state.js";
 import { loadOcrModule, ocrModuleRequested } from "./ocr-loader.js";
 import { sameTcknGlyph, spatiallyDuplicate } from "./ocr-adaptive.js";
@@ -128,7 +131,6 @@ import {
   LEGAL_STAMP_PRESETS,
   drawRedactionStamp,
   findIbansInText,
-  getPiiPreset,
   isValidIban,
 } from "./pii-patterns.js";
 import { licenseManager } from "./license.js";
@@ -3081,8 +3083,8 @@ document.addEventListener("DOMContentLoaded", () => {
             : undefined,
 
         stampText:
-          redactionType === "blackout" && editorState.activeStamp
-            ? editorState.activeStamp
+          redactionType === "blackout"
+            ? resolveAutoRedactionStamp(currentStampSelection()) || undefined
             : undefined,
       });
 
@@ -4491,7 +4493,7 @@ document.addEventListener("DOMContentLoaded", () => {
         drawRedactionStamp(
           context,
           redaction,
-          redaction.stampText
+          isStampModeNone(currentStampSelection()) ? "" : redaction.stampText
         );
 
         return;
@@ -5934,7 +5936,7 @@ document.addEventListener("DOMContentLoaded", () => {
           item.status = "completed";
           if (editorState.batchAutoRedact && item.detections.length) {
             item.redactions.push(
-              ...blackoutDetections(item.detections, item.width, item.height, editorState.activeStamp)
+              ...blackoutDetections(item.detections, item.width, item.height, resolveAutoRedactionStamp(currentStampSelection()))
             );
             item.detections = item.detections.filter((detection) => detection?.review?.needsReview);
           }
@@ -6019,7 +6021,7 @@ document.addEventListener("DOMContentLoaded", () => {
     editorState.batchItems.forEach((item) => {
       if (!item.detections.length || !(item.width > 0)) return;
       item.redactions.push(
-        ...blackoutDetections(item.detections, item.width, item.height, editorState.activeStamp)
+        ...blackoutDetections(item.detections, item.width, item.height, resolveAutoRedactionStamp(currentStampSelection()))
       );
       item.detections = item.detections.filter((detection) => detection?.review?.needsReview);
       persistBatchScanState(item, {
@@ -8564,24 +8566,14 @@ document.addEventListener("DOMContentLoaded", () => {
     applyAllDetections(reviewEffectType(), { includeReview: true });
   }
 
-  /** PII detector type -> canonical pii-patterns preset id. */
-  const DETECTION_PII_PRESET_IDS = {
-    ssn: "ssn",
-    iban: "iban",
-    credit_card: "credit-card",
-    routing_number: "routing",
-    ein: "ein",
-  };
-
-  function stampTextForPresetId(presetId) {
-    const preset = LEGAL_STAMP_PRESETS.find((item) => item.id === presetId);
-    return preset ? preset.stampText : "";
-  }
-
-  /** Canonical legal stamp for an auto-detected PII type (empty when unmapped). */
-  function defaultStampForDetection(detection) {
-    const piiPreset = getPiiPreset(DETECTION_PII_PRESET_IDS[detection?.type]);
-    return piiPreset ? stampTextForPresetId(piiPreset.defaultStamp) : "";
+  /**
+   * Active toolbar label selection (raw option value: a stamp text, or an
+   * empty string for "None (Solid Black)"). Falls back to editor state when
+   * the dropdown is not mounted.
+   */
+  function currentStampSelection() {
+    const select = document.getElementById("redactionStampSelect");
+    return select ? select.value : editorState.activeStamp;
   }
 
   function redactionFromDetection(detection) {
@@ -8608,7 +8600,7 @@ document.addEventListener("DOMContentLoaded", () => {
       width: rect.width,
       height: rect.height,
       color: "#000000",
-      stampText: editorState.activeStamp || defaultStampForDetection(detection) || undefined,
+      stampText: resolveAutoRedactionStamp(currentStampSelection()) || undefined,
     };
   }
 
@@ -9386,7 +9378,7 @@ document.addEventListener("DOMContentLoaded", () => {
         image: editorState.image,
         width: editorState.canvas.width,
         height: editorState.canvas.height,
-        redactions: editorState.redactions,
+        redactions: regionsForStampMode(editorState.redactions, currentStampSelection()),
       },
       {
         drawBlur: drawBlurOnOutputCanvas,
@@ -9797,12 +9789,21 @@ document.addEventListener("DOMContentLoaded", () => {
     const session = editorState.pdfSession;
     const map = new Map();
     if (!session) return map;
+    const stampSelection = currentStampSelection();
     for (let page = 1; page <= session.pageCount; page += 1) {
       const cached = session.pageCache.get(page);
-      map.set(page, Array.isArray(cached?.redactions) ? cached.redactions.map((item) => ({ ...item })) : []);
+      map.set(
+        page,
+        Array.isArray(cached?.redactions)
+          ? regionsForStampMode(cached.redactions, stampSelection).map((item) => ({ ...item }))
+          : []
+      );
     }
     if (!map.has(session.currentPage)) {
-      map.set(session.currentPage, editorState.redactions.map((item) => ({ ...item })));
+      map.set(
+        session.currentPage,
+        regionsForStampMode(editorState.redactions, stampSelection).map((item) => ({ ...item }))
+      );
     }
     return map;
   }
