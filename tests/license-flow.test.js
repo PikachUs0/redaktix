@@ -253,3 +253,30 @@ describe("pro active view — contrast and warning banner", () => {
     assert.match(body, /modalReason\.hidden\s*=\s*true/);
   });
 });
+
+describe("pro plan card — readable contrast", () => {
+  it("uses a dark card surface with a crisp brand border", () => {
+    const body = ruleBody(MODAL_CSS, ".ls-license-modal-plan-pro");
+    assert.match(body, /border:\s*2px\s+solid\s+#2563eb/i);
+    assert.match(body, /background:\s*(#111c33|rgba\(37,\s*99,\s*235,\s*0\.14\))/i);
+  });
+
+  it("renders Pro, the price, the note and the feature list in light readable colors", () => {
+    assert.match(
+      ruleBody(MODAL_CSS, ".ls-license-modal-plan-pro .ls-license-modal-plan-name"),
+      /color:\s*#ffffff/i
+    );
+    assert.match(
+      ruleBody(MODAL_CSS, ".ls-license-modal-plan-pro .ls-license-modal-plan-price span"),
+      /color:\s*#ffffff/i
+    );
+    assert.match(
+      ruleBody(MODAL_CSS, ".ls-license-modal-plan-pro .ls-license-modal-plan-price em"),
+      /color:\s*#94a3b8/i
+    );
+    assert.match(
+      ruleBody(MODAL_CSS, ".ls-license-modal-plan-pro .ls-license-modal-list li"),
+      /color:\s*#e2e8f0/i
+    );
+  });
+});

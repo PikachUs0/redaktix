@@ -146,9 +146,24 @@
 }
 
 .ls-license-modal-plan-pro {
-  border-color: var(--ls-license-modal-accent, var(--color-primary, #2563eb));
-  background: var(--ls-license-modal-accent-soft, var(--color-primary-soft, #dbeafe));
+  border: 2px solid #2563eb;
+  background: #111c33;
   box-shadow: 0 8px 24px rgba(37, 99, 235, 0.16);
+}
+
+/* The Pro card always uses a dark surface, so its copy is pinned to light,
+ * high-contrast colors instead of inheriting the host theme's text tokens. */
+.ls-license-modal-plan-pro .ls-license-modal-plan-name,
+.ls-license-modal-plan-pro .ls-license-modal-plan-price span {
+  color: #ffffff;
+}
+
+.ls-license-modal-plan-pro .ls-license-modal-plan-price em {
+  color: #94a3b8;
+}
+
+.ls-license-modal-plan-pro .ls-license-modal-list li {
+  color: #e2e8f0;
 }
 
 .ls-license-modal-plan-name {
