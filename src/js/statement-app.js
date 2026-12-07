@@ -194,6 +194,8 @@ const state = {
   entries: [],
   /** @type {number|"all"} */
   activeTab: 0,
+  /** True once the in-browser sample statement has been loaded. */
+  sampleActive: false,
 };
 
 const els = {
@@ -204,6 +206,7 @@ const els = {
   countLabel: document.querySelector("[data-file-count]"),
   sizeLabel: document.querySelector("[data-file-size]"),
   status: document.querySelector("[data-workspace-status]"),
+  sampleNotice: document.querySelector("[data-sample-notice]"),
   workspace: document.querySelector("[data-active-workspace]"),
   tabbar: document.querySelector("[data-tabbar]"),
   kpiGrid: document.querySelector("[data-kpi-grid]"),
@@ -225,6 +228,60 @@ function parsedEntries() {
     if (entry.parsed) out.push({ entry, index });
   });
   return out;
+}
+
+/* ------------------------------------------------------------------ */
+/* Sample statement demo                                               */
+/* ------------------------------------------------------------------ */
+
+function updateSampleNotice() {
+  if (!els.sampleNotice) return;
+  const active = state.sampleActive && state.entries.some((entry) => entry.isSample);
+  els.sampleNotice.hidden = !active;
+}
+
+function dismissSampleNotice() {
+  state.sampleActive = false;
+  updateSampleNotice();
+}
+
+async function loadSampleStatement(sampleButton) {
+  // Drop a previously generated sample so repeated clicks never stack duplicates.
+  state.entries = state.entries.filter((entry) => !entry.isSample);
+
+  const labelSpan = sampleButton?.querySelector("span");
+  const previousLabel = labelSpan?.textContent ?? "";
+  if (sampleButton) sampleButton.disabled = true;
+  if (labelSpan) labelSpan.textContent = "Generating sample…";
+  setStatus("Building a sample statement in this browser tab…");
+
+  try {
+    const file = await generateSampleStatementPdf("checking");
+    const before = state.entries.length;
+    state.sampleActive = true;
+    addFiles([file]);
+    if (state.entries.length > before) {
+      state.entries[state.entries.length - 1].isSample = true;
+    }
+  } catch (error) {
+    state.sampleActive = false;
+    setStatus("Could not generate the sample statement. Please try again.");
+  } finally {
+    if (sampleButton) sampleButton.disabled = false;
+    if (labelSpan) labelSpan.textContent = previousLabel;
+    render();
+  }
+}
+
+function maybeAutoLoadSample() {
+  let requested = false;
+  try {
+    requested = new URLSearchParams(window.location.search).get("demo") === "sample";
+  } catch {
+    requested = false;
+  }
+  if (!requested) return;
+  loadSampleStatement(document.getElementById("trySampleStatementBtn"));
 }
 
 /* ------------------------------------------------------------------ */
@@ -713,6 +770,7 @@ function renderWorkspace() {
 function render() {
   renderFiles();
   renderWorkspace();
+  updateSampleNotice();
 }
 
 /* ------------------------------------------------------------------ */
@@ -896,6 +954,9 @@ function initWorkspaceEvents() {
       }
     });
   }
+
+  const sampleDismiss = document.querySelector("[data-sample-notice-dismiss]");
+  if (sampleDismiss) sampleDismiss.addEventListener("click", dismissSampleNotice);
 }
 
 function initDropzone() {
@@ -904,25 +965,11 @@ function initDropzone() {
 
   const sampleButton = document.getElementById("trySampleStatementBtn");
   if (sampleButton) {
-    sampleButton.addEventListener("click", async (event) => {
+    sampleButton.addEventListener("click", (event) => {
       event.preventDefault();
       event.stopPropagation();
       if (sampleButton.disabled) return;
-
-      const label = sampleButton.textContent;
-      sampleButton.disabled = true;
-      sampleButton.textContent = "Generating sample…";
-      setStatus("Building a sample statement in this browser tab…");
-
-      try {
-        const file = await generateSampleStatementPdf("checking");
-        addFiles([file]);
-      } catch (error) {
-        setStatus("Could not generate the sample statement. Please try again.");
-      } finally {
-        sampleButton.disabled = false;
-        sampleButton.textContent = label;
-      }
+      loadSampleStatement(sampleButton);
     });
   }
 
@@ -974,3 +1021,4 @@ initLicensePill();
 initWorkspaceEvents();
 initDropzone();
 render();
+maybeAutoLoadSample();

@@ -1,4 +1,5 @@
 import { BANK_STATEMENT_PATH, STATEMENT_PATHS } from "./statement-paths.js";
+import { COMPARE_PATHS } from "./compare-pages.js";
 
 export const SITE_ORIGIN = "https://redaktix.com";
 
@@ -625,6 +626,7 @@ export function sitemapPaths() {
     BANK_STATEMENT_PATH,
     ...STATEMENT_PATHS,
     ...TOOLS.map((item) => toolPublicPath(item)),
+    ...COMPARE_PATHS,
   ].map(cleanUrl);
 }
 

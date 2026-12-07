@@ -2,6 +2,7 @@ import { defineConfig } from "vite";
 import { existsSync, readFileSync, readdirSync } from "node:fs";
 import { resolve } from "node:path";
 import { renderedPages, renderSitemap } from "./src/tools/render-pages.js";
+import { COMPARE_SLUGS, renderComparePage } from "./src/tools/compare-pages.js";
 import { writeServiceWorker } from "./scripts/write-sw.js";
 
 function toolPagesDevPlugin() {
@@ -24,6 +25,12 @@ function toolPagesDevPlugin() {
           return;
         }
         const normalized = url.endsWith("/") ? url : `${url}/`;
+        const compareMatch = url.match(/^\/compare\/([a-z0-9-]+)\/?$/);
+        if (compareMatch && COMPARE_SLUGS.includes(compareMatch[1])) {
+          response.setHeader("Content-Type", "text/html; charset=utf-8");
+          response.end(renderComparePage(compareMatch[1]));
+          return;
+        }
         const page = renderedPages().find((item) => item.path === url || item.path === normalized);
         if (!page) {
           next();
@@ -46,6 +53,19 @@ function statementPageInputs() {
       .filter((file) => file.endsWith(".html"))
       .sort()
       .map((file) => [`statement-${file.replace(/\.html$/, "")}`, resolve(dir, file)])
+  );
+}
+
+// Comparison pages are produced by scripts/generate-compare-pages.js before
+// `vite build` runs, so they are picked up from disk on every build.
+function comparePageInputs() {
+  const dir = resolve(import.meta.dirname, "compare");
+  if (!existsSync(dir)) return {};
+  return Object.fromEntries(
+    readdirSync(dir)
+      .filter((file) => file.endsWith(".html"))
+      .sort()
+      .map((file) => [`compare-${file.replace(/\.html$/, "")}`, resolve(dir, file)])
   );
 }
 
@@ -113,6 +133,7 @@ export default defineConfig({
         ),
 
         ...statementPageInputs(),
+        ...comparePageInputs(),
       },
     },
   },

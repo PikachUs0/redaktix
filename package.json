@@ -6,7 +6,7 @@
   "type": "module",
   "scripts": {
     "dev": "vite",
-    "build": "node scripts/generate-statement-pages.js && vite build && node scripts/build-tools.js",
+    "build": "node scripts/generate-statement-pages.js && node scripts/generate-compare-pages.js && vite build && node scripts/build-tools.js",
     "preview": "vite preview",
     "test": "node --test",
     "start": "vite"

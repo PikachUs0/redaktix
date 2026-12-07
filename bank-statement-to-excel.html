@@ -175,7 +175,12 @@
             </p>
             <p class="dropzone-privacy">Files stay in this browser tab. Always.</p>
             <button type="button" id="trySampleStatementBtn" class="btn-secondary">
-              Try with Sample Statement
+              <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <path d="M6 7a2 2 0 0 1 2-2h5l5 5v9a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2V7Z" />
+                <path d="M13 5v5h5" />
+                <path d="M9.5 13.5 14 16l-4.5 2.5v-5Z" />
+              </svg>
+              <span>Try Sample Statement</span>
             </button>
             <input
               class="dropzone-input"
@@ -196,6 +201,20 @@
           </div>
 
           <ul class="file-list" data-file-list hidden></ul>
+
+          <div class="sample-notice" data-sample-notice role="status" hidden>
+            <span class="sample-notice-text">
+              Sample statement loaded locally in your browser — upload your own PDF anytime.
+            </span>
+            <button
+              type="button"
+              class="sample-notice-dismiss"
+              data-sample-notice-dismiss
+              aria-label="Dismiss sample notice"
+            >
+              &times;
+            </button>
+          </div>
 
           <div class="workspace-actions">
             <p class="workspace-status" data-workspace-status role="status" aria-live="polite">
@@ -456,6 +475,14 @@
           <a href="/bank-statement-to-excel.html">Bank Statement to Excel</a>
           <a href="/tools/">All PDF Tools</a>
           <a href="/tools/redact-bank-statement-pdf/">Redact a Bank Statement PDF</a>
+        </div>
+
+        <div class="footer-col">
+          <span class="footer-heading">Compare</span>
+          <a href="/compare/docuclipper">DocuClipper Alternative</a>
+          <a href="/compare/moneythumb">MoneyThumb Alternative</a>
+          <a href="/compare/adobe-acrobat">Adobe Acrobat Redaction Alternative</a>
+          <a href="/compare/smallpdf">Smallpdf Alternative</a>
         </div>
 
         <div class="footer-col">

@@ -1,4 +1,5 @@
 import { TOOLS, getToolBySlug, resolveSiteOrigin, sitemapPaths, toolCleanPath, toolPublicPath } from "./registry.js";
+import { COMPARE_PATHS } from "./compare-pages.js";
 
 export function escapeHtml(value) {
   return String(value ?? "")
@@ -248,7 +249,25 @@ export function renderSecurityPage(options = {}) {
 
 export function renderSitemap(env) {
   const origin = originFor(env);
-  const urls = sitemapPaths().map((path) => `  <url><loc>${escapeHtml(`${origin}${path}`)}</loc></url>`).join("\n");
+  const comparePaths = new Set(COMPARE_PATHS);
+  const urls = sitemapPaths()
+    .map((path) => {
+      const loc = escapeHtml(`${origin}${path}`);
+      // Comparison landing pages are actively promoted, so they carry
+      // change hints that help crawlers re-check them for fresh pricing/FAQ.
+      if (comparePaths.has(path)) {
+        return [
+          "  <url>",
+          `    <loc>${loc}</loc>`,
+          "    <lastmod>2026-12-07</lastmod>",
+          "    <changefreq>weekly</changefreq>",
+          "    <priority>0.85</priority>",
+          "  </url>",
+        ].join("\n");
+      }
+      return `  <url><loc>${loc}</loc></url>`;
+    })
+    .join("\n");
   return `<?xml version="1.0" encoding="UTF-8"?>
 <urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
 ${urls}

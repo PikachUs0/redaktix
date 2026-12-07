@@ -26,7 +26,7 @@ describe("generateSampleStatementPdf", () => {
     const file = await generateSampleStatementPdf();
 
     assert.equal(file.type, "application/pdf");
-    assert.equal(file.name, "sample-checking-statement.pdf");
+    assert.equal(file.name, "Sample_Bank_Statement.pdf");
     assert.ok(file.size > 0, "PDF should contain bytes");
 
     const bytes = new Uint8Array(await file.arrayBuffer());
@@ -35,9 +35,10 @@ describe("generateSampleStatementPdf", () => {
     const parsed = await parseBankStatementPdf(file);
     assert.equal(parsed.summary.reconciled, true);
     assert.equal(parsed.summary.mismatchCount, 0);
-    assert.ok(parsed.transactions.length >= 6);
+    assert.equal(parsed.transactions.length, 14);
+    assert.equal(parsed.metadata.pageCount, 2);
     assert.equal(parsed.metadata.openingBalance, 4250);
-    assert.equal(parsed.transactions.at(-1).balance, 17807.37);
+    assert.equal(parsed.transactions.at(-1).balance, 17268.21);
   });
 
   it("exposes a mismatch preset that trips the balance verification", async () => {
