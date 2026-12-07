@@ -1,0 +1,514 @@
+<!doctype html>
+<html lang="en" class="dark" data-theme="dark">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Wise Statement to Excel &amp; CSV, Locally — Redaktix</title>
+    <meta
+      name="description"
+      content="Convert Wise statement PDFs into Excel or CSV in your browser. Multi-currency lines are parsed as printed, with local processing and zero uploads."
+    />
+    <link rel="canonical" href="https://redaktix.com/statements/wise-statement-to-excel" />
+    <meta property="og:type" content="website" />
+    <meta property="og:title" content="Wise Statement to Excel &amp; CSV, Locally — Redaktix" />
+    <meta
+      property="og:description"
+      content="Convert Wise statement PDFs into Excel or CSV in your browser. Multi-currency lines are parsed as printed, with local processing and zero uploads."
+    />
+    <meta property="og:url" content="https://redaktix.com/statements/wise-statement-to-excel" />
+    <meta property="og:site_name" content="Redaktix" />
+    <meta property="og:image" content="https://redaktix.com/icons/icon-512.png" />
+    <meta property="og:image:alt" content="Redaktix logo" />
+    <meta property="og:image:width" content="512" />
+    <meta property="og:image:height" content="512" />
+    <meta name="twitter:card" content="summary" />
+    <meta name="twitter:title" content="Bank Statement PDF to Excel &amp; CSV Locally — Redaktix" />
+    <meta
+      name="twitter:description"
+      content="Convert bank statement PDFs into clean CSV, Excel, QuickBooks, Xero or Wave files in your browser. 100% local processing, no uploads and no signup."
+    />
+    <meta name="twitter:image" content="https://redaktix.com/icons/icon-512.png" />
+    <meta name="twitter:image:alt" content="Redaktix logo" />
+    <meta name="theme-color" content="#0b0f19" />
+    <link rel="icon" type="image/png" sizes="32x32" href="/favicon-32x32.png" />
+    <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
+    <link rel="stylesheet" href="/src/css/statement.css" />
+    <script type="application/ld+json">
+    {
+      "@context": "https://schema.org",
+      "@type": "FAQPage",
+      "mainEntity": [
+        {
+          "@type": "Question",
+          "name": "Are my bank statements uploaded to a server?",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "No. Statement PDFs are read inside your browser tab using the PDF engine bundled with the app. Nothing is uploaded, stored or sent to a server."
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "Which formats can I export a bank statement to?",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "You can export CSV, Excel (.xlsx), QuickBooks CSV, Xero CSV and Wave CSV. A one-time Pro license unlocks batch multi-file processing and the full export set."
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "How does the balance verification work?",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "Every parsed transaction is compared against the running balance in the statement. Rows that do not reconcile are flagged before you export, so a misread amount is visible instead of silently leaving your books wrong."
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "Which banks and statement formats are supported?",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "Any text-based PDF statement can be parsed. There are dedicated pages for Chase, Bank of America, Wells Fargo, Capital One, Citibank, Navy Federal, USAA, PNC, TD Bank, Barclays, HSBC, Garanti BBVA, Is Bankasi and Akbank, plus QuickBooks, Xero and Wave export guides."
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "Is the bank statement converter free?",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "Yes. The converter runs in your browser without an account. The Pro license is a one-time US$24 payment, not a subscription, and adds batch multi-file processing, the full Excel/CSV export set and priority local OCR."
+          }
+        }
+      ]
+    }
+    </script>
+    <script type="application/ld+json">
+{"@context":"https://schema.org","@type":"SoftwareApplication","name":"Redaktix — Wise Statement to Excel & CSV","applicationCategory":"FinanceApplication","operatingSystem":"Any modern browser","url":"https://redaktix.com/statements/wise-statement-to-excel","description":"Convert Wise statement PDFs into Excel or CSV in your browser. Multi-currency lines are parsed as printed, with local processing and zero uploads.","isAccessibleForFree":true,"offers":{"@type":"Offer","price":"0","priceCurrency":"USD"}}
+    </script>
+    <script type="application/ld+json">
+{"@context":"https://schema.org","@type":"FAQPage","mainEntity":[{"@type":"Question","name":"Can I convert a Wise statement PDF?","acceptedAnswer":{"@type":"Answer","text":"Yes. Export the statement as a PDF from Wise and drop it here. Redaktix extracts each transaction with its date, description, amount and balance locally."}},{"@type":"Question","name":"How are multi-currency transactions handled?","acceptedAnswer":{"@type":"Answer","text":"Amounts are exported exactly as printed on the statement, including any conversion line Wise shows. Redaktix does not recalculate exchange rates or invent values."}},{"@type":"Question","name":"Can I merge several monthly Wise statements?","acceptedAnswer":{"@type":"Answer","text":"Yes. Drop them together, review each tab, then export separately or merge the rows chronologically into a single workbook."}},{"@type":"Question","name":"Is my Wise statement sent to a server?","acceptedAnswer":{"@type":"Answer","text":"No. There is no upload endpoint. The PDF bytes and parsed transactions stay in this tab and are discarded when you close or refresh the page."}}]}
+    </script>
+    <script type="application/ld+json">
+{"@context":"https://schema.org","@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","position":1,"name":"Redaktix","item":"https://redaktix.com/"},{"@type":"ListItem","position":2,"name":"Bank statement to Excel","item":"https://redaktix.com/bank-statement-to-excel"},{"@type":"ListItem","position":3,"name":"Wise Statement to Excel & CSV","item":"https://redaktix.com/statements/wise-statement-to-excel"}]}
+    </script>
+  </head>
+  <body>
+    <a class="skip-link" href="#workspace">Skip to converter</a>
+
+    <header class="site-header">
+      <div class="container header-inner">
+        <a class="brand" href="/" aria-label="Redaktix home">
+          <img src="/logo-192.png" alt="Redaktix" width="28" height="28" style="border-radius: 6px" />
+          <span class="brand-name">Redaktix</span>
+          <span class="brand-tool">Wise Statement to Excel &amp; CSV</span>
+        </a>
+
+        <div class="header-meta">
+          <span class="trust-badge">
+            <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <rect x="4" y="10.5" width="16" height="10" rx="2.5" />
+              <path d="M8 10.5V7a4 4 0 0 1 8 0v3.5" />
+            </svg>
+            100% Local Browser Processing · 0 KB Uploaded
+          </span>
+          <nav class="header-nav" aria-label="Redaktix tools">
+            <a class="header-link" href="/">PDF Redactor</a>
+            <a class="header-link" href="/bank-statement-to-excel">All bank statements</a>
+          </nav>
+          <button class="license-pill" type="button" data-license-pill aria-live="polite">
+            Upgrade Pro · $24
+          </button>
+        </div>
+      </div>
+    </header>
+
+    <main>
+      <section class="hero container">
+        <p class="eyebrow">Private by architecture</p>
+        <h1>Wise statements → Excel &amp; CSV.</h1>
+        <p class="hero-sub">
+          Drop a Wise statement PDF and get a structured table of every transaction. The file is read in this browser tab, so balances and recipient details stay on your device.
+        </p>
+        <ul class="hero-points">
+          <li>No signup</li>
+          <li>No file upload</li>
+          <li>Works offline once loaded</li>
+        </ul>
+      </section>
+
+      <section class="container" id="workspace" aria-labelledby="workspace-title">
+        <h2 class="visually-hidden" id="workspace-title">Statement converter workspace</h2>
+
+        <div class="workspace-card">
+          <div
+            class="dropzone"
+            id="dropzone"
+            role="button"
+            tabindex="0"
+            aria-label="Drop bank statement PDFs here, or browse files"
+          >
+            <span class="dropzone-icon" aria-hidden="true">
+              <svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M12 16V4m0 0L7.5 8.5M12 4l4.5 4.5" />
+                <path d="M4 15v3a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-3" />
+              </svg>
+            </span>
+            <p class="dropzone-title">Drop your bank statement PDFs here</p>
+            <p class="dropzone-hint">
+              or <span class="dropzone-browse">browse files</span> · PDF only · multiple files
+            </p>
+            <p class="dropzone-privacy">Files stay in this browser tab. Always.</p>
+            <button type="button" id="trySampleStatementBtn" class="btn-secondary">
+              Try with Sample Statement
+            </button>
+            <input
+              class="dropzone-input"
+              id="file-input"
+              type="file"
+              multiple
+              accept="application/pdf"
+              aria-label="Choose bank statement PDF files"
+            />
+          </div>
+
+          <div class="file-summary" data-file-summary hidden>
+            <span data-file-count>0 files</span>
+            <span class="dot" aria-hidden="true">·</span>
+            <span data-file-size>0 KB</span>
+            <span class="dot" aria-hidden="true">·</span>
+            <span class="local-note">0 KB uploaded</span>
+          </div>
+
+          <ul class="file-list" data-file-list hidden></ul>
+
+          <div class="workspace-actions">
+            <p class="workspace-status" data-workspace-status role="status" aria-live="polite">
+              Select one or more PDF statements to begin.
+            </p>
+          </div>
+        </div>
+
+        <div class="format-row" aria-label="Supported export formats">
+          <span class="format-chip">CSV</span>
+          <span class="format-chip">Excel (.xlsx)</span>
+          <span class="format-chip">QuickBooks / Xero CSV</span>
+          <span class="format-chip format-chip-muted">Batch ZIP · Merge</span>
+        </div>
+      </section>
+
+      <section
+        class="container active-workspace"
+        data-active-workspace
+        aria-labelledby="active-workspace-title"
+        hidden
+      >
+        <h2 class="visually-hidden" id="active-workspace-title">Parsed statements</h2>
+
+        <nav class="tabbar" data-tabbar role="tablist" aria-label="Parsed PDF statements"></nav>
+
+        <div class="summary-panel">
+          <div class="kpi-grid" data-kpi-grid></div>
+          <div class="recon-banner" data-recon-banner role="status" aria-live="polite" hidden></div>
+        </div>
+
+        <div class="export-bar" data-export-bar aria-label="Export transactions"></div>
+
+        <div class="table-card">
+          <div class="table-card-head">
+            <h3 data-table-title>Transactions</h3>
+            <p class="table-caption" data-table-caption></p>
+          </div>
+          <div class="table-scroll">
+            <table class="tx-table">
+              <thead>
+                <tr>
+                  <th scope="col">Date</th>
+                  <th scope="col">Description</th>
+                  <th scope="col" class="num">Debit</th>
+                  <th scope="col" class="num">Credit</th>
+                  <th scope="col" class="num">Balance</th>
+                  <th scope="col">Verification</th>
+                </tr>
+              </thead>
+              <tbody data-tx-body></tbody>
+            </table>
+          </div>
+          <div data-gate-slot></div>
+        </div>
+      </section>
+
+      <section class="container how" aria-labelledby="how-title">
+        <div class="how-head">
+          <p class="eyebrow">Three steps</p>
+          <h2 id="how-title">How it works</h2>
+          <p class="how-sub">
+            From PDF to bookkeeping-ready spreadsheet without a single byte leaving your computer.
+          </p>
+        </div>
+        <ol class="how-grid">
+          <li class="how-card">
+            <span class="how-index">01</span>
+            <h3>Drop your PDFs</h3>
+            <p>Pick as many statements as you need. They are read locally with the PDF engine bundled into this app.</p>
+          </li>
+          <li class="how-card">
+            <span class="how-index">02</span>
+            <h3>Parse on-device</h3>
+            <p>Transactions, dates and balances are extracted in your browser — no server, no queue, no copy of your data.</p>
+          </li>
+          <li class="how-card">
+            <span class="how-index">03</span>
+            <h3>Export anywhere</h3>
+            <p>Download CSV, Excel or QuickBooks files that drop straight into your bookkeeping workflow.</p>
+          </li>
+        </ol>
+      </section>
+
+      <section class="container content-section" aria-labelledby="sample-output-title">
+        <div class="how-head">
+          <p class="eyebrow">Sample output</p>
+          <h2 id="sample-output-title">What you get back</h2>
+          <p class="how-sub">
+            Each row is checked against the statement's running balance before export, so a misread
+            amount is flagged instead of quietly ending up in your books.
+          </p>
+        </div>
+        <div class="table-card">
+          <div class="table-card-head">
+            <h3>Sample parsed statement</h3>
+            <p class="table-caption">Example data · running-balance check on every row</p>
+          </div>
+          <div class="table-scroll">
+            <table class="tx-table">
+              <thead>
+                <tr>
+                  <th scope="col">Date</th>
+                  <th scope="col">Description</th>
+                  <th scope="col" class="num">Debit</th>
+                  <th scope="col" class="num">Credit</th>
+                  <th scope="col" class="num">Balance</th>
+                  <th scope="col">Verification</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr class="tx-row">
+                  <td>Mar 01, 2026</td>
+                  <td>Northwind Payroll Deposit</td>
+                  <td class="num">&mdash;</td>
+                  <td class="num">2,450.00</td>
+                  <td class="num">7,270.15</td>
+                  <td><span class="verify-badge is-verified">Verified</span></td>
+                </tr>
+                <tr class="tx-row">
+                  <td>Mar 02, 2026</td>
+                  <td>Whole Foods Market #1043</td>
+                  <td class="num">138.42</td>
+                  <td class="num">&mdash;</td>
+                  <td class="num">7,131.73</td>
+                  <td><span class="verify-badge is-verified">Verified</span></td>
+                </tr>
+                <tr class="tx-row">
+                  <td>Mar 03, 2026</td>
+                  <td>ACH Transfer — Blue Ridge Utilities</td>
+                  <td class="num">92.18</td>
+                  <td class="num">&mdash;</td>
+                  <td class="num">7,039.55</td>
+                  <td><span class="verify-badge is-verified">Verified</span></td>
+                </tr>
+                <tr class="tx-row">
+                  <td>Mar 04, 2026</td>
+                  <td>Stripe Payout STR-88213</td>
+                  <td class="num">&mdash;</td>
+                  <td class="num">1,208.90</td>
+                  <td class="num">8,248.45</td>
+                  <td><span class="verify-badge is-verified">Verified</span></td>
+                </tr>
+                <tr class="tx-row">
+                  <td>Mar 05, 2026</td>
+                  <td>Office Depot #771</td>
+                  <td class="num">64.29</td>
+                  <td class="num">&mdash;</td>
+                  <td class="num">8,184.16</td>
+                  <td><span class="verify-badge is-verified">Verified</span></td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+
+      <section class="container content-section" id="supported-banks" aria-labelledby="banks-title">
+        <div class="how-head">
+          <p class="eyebrow">Supported banks &amp; formats</p>
+          <h2 id="banks-title">Statement converters for 17 banks and export targets</h2>
+          <p class="how-sub">
+            Pick your bank or accounting tool for a page with bank-specific notes. Any text-based
+            PDF statement also works in the converter above.
+          </p>
+        </div>
+        <div class="bank-groups">
+          <div class="bank-group">
+            <h3>US banks</h3>
+            <ul class="bank-list">
+              <li><a href="/statements/chase-statement-to-excel.html">Chase statement to Excel</a></li>
+              <li><a href="/statements/bank-of-america-statement-to-excel.html">Bank of America statement to Excel</a></li>
+              <li><a href="/statements/wells-fargo-statement-to-excel.html">Wells Fargo statement to Excel</a></li>
+              <li><a href="/statements/capital-one-statement-to-excel.html">Capital One statement to Excel</a></li>
+              <li><a href="/statements/citibank-statement-to-excel.html">Citibank statement to Excel</a></li>
+              <li><a href="/statements/navy-federal-statement-to-excel.html">Navy Federal statement to Excel</a></li>
+              <li><a href="/statements/usaa-statement-to-excel.html">USAA statement to Excel</a></li>
+              <li><a href="/statements/pnc-bank-statement-to-excel.html">PNC Bank statement to Excel</a></li>
+              <li><a href="/statements/td-bank-statement-to-excel.html">TD Bank statement to Excel</a></li>
+            </ul>
+          </div>
+          <div class="bank-group">
+            <h3>International banks</h3>
+            <ul class="bank-list">
+              <li><a href="/statements/barclays-statement-to-excel.html">Barclays statement to Excel</a></li>
+              <li><a href="/statements/hsbc-statement-to-excel.html">HSBC statement to Excel</a></li>
+            </ul>
+          </div>
+          <div class="bank-group">
+            <h3>Accounting exports</h3>
+            <ul class="bank-list">
+              <li><a href="/statements/pdf-bank-statement-to-quickbooks-csv.html">PDF statement to QuickBooks CSV</a></li>
+              <li><a href="/statements/pdf-bank-statement-to-xero-csv.html">PDF statement to Xero CSV</a></li>
+              <li><a href="/statements/pdf-bank-statement-to-wave-csv.html">PDF statement to Wave CSV</a></li>
+              <li><a href="/statements/garanti-bbva-ekstre-pdf-excel.html">Garanti BBVA ekstre to Excel</a></li>
+              <li><a href="/statements/is-bankasi-ekstre-pdf-excel.html">İş Bankası ekstre to Excel</a></li>
+              <li><a href="/statements/akbank-ekstre-pdf-excel.html">Akbank ekstre to Excel</a></li>
+            </ul>
+          </div>
+        </div>
+        <p class="bank-footnote">
+          Sharing a statement with someone else? Remove account and card numbers first with the
+          <a href="/tools/redact-bank-statement-pdf/">bank statement PDF redaction tool</a>, then
+          convert the redacted copy here. Browse all
+          <a href="/tools/">Redaktix PDF tools</a>.
+        </p>
+      </section>
+
+      <section class="container content-section" aria-labelledby="faq-title">
+        <div class="how-head">
+          <p class="eyebrow">FAQ</p>
+          <h2 id="faq-title">Bank statement converter questions</h2>
+        </div>
+        <div class="faq">
+          <div class="faq-item">
+            <h3>Are my bank statements uploaded to a server?</h3>
+            <p>No. Statement PDFs are read inside your browser tab using the PDF engine bundled with the app. Nothing is uploaded, stored or sent to a server.</p>
+          </div>
+          <div class="faq-item">
+            <h3>Which formats can I export a bank statement to?</h3>
+            <p>CSV, Excel (.xlsx), QuickBooks CSV, Xero CSV and Wave CSV. A one-time Pro license unlocks batch multi-file processing and the full export set.</p>
+          </div>
+          <div class="faq-item">
+            <h3>How does the balance verification work?</h3>
+            <p>Every parsed transaction is compared against the running balance in the statement. Rows that do not reconcile are flagged before you export, so a misread amount is visible instead of silently leaving your books wrong.</p>
+          </div>
+          <div class="faq-item">
+            <h3>Which banks and statement formats are supported?</h3>
+            <p>Any text-based PDF statement can be parsed. There are dedicated pages for Chase, Bank of America, Wells Fargo, Capital One, Citibank, Navy Federal, USAA, PNC, TD Bank, Barclays, HSBC, Garanti BBVA, İş Bankası and Akbank, plus QuickBooks, Xero and Wave export guides.</p>
+          </div>
+          <div class="faq-item">
+            <h3>Is the bank statement converter free?</h3>
+            <p>Yes. The converter runs in your browser without an account. The Pro license is a one-time US$24 payment, not a subscription, and adds batch multi-file processing, the full Excel/CSV export set and priority local OCR.</p>
+          </div>
+        </div>
+      </section>
+      <section class="container seo-faq" aria-labelledby="faq-title">
+        <h2 id="faq-title">Wise statement conversion FAQ</h2>
+        <div class="faq-list">
+          <details class="faq-item">
+            <summary>Can I convert a Wise statement PDF?</summary>
+            <p>Yes. Export the statement as a PDF from Wise and drop it here. Redaktix extracts each transaction with its date, description, amount and balance locally.</p>
+          </details>
+          <details class="faq-item">
+            <summary>How are multi-currency transactions handled?</summary>
+            <p>Amounts are exported exactly as printed on the statement, including any conversion line Wise shows. Redaktix does not recalculate exchange rates or invent values.</p>
+          </details>
+          <details class="faq-item">
+            <summary>Can I merge several monthly Wise statements?</summary>
+            <p>Yes. Drop them together, review each tab, then export separately or merge the rows chronologically into a single workbook.</p>
+          </details>
+          <details class="faq-item">
+            <summary>Is my Wise statement sent to a server?</summary>
+            <p>No. There is no upload endpoint. The PDF bytes and parsed transactions stay in this tab and are discarded when you close or refresh the page.</p>
+          </details>
+        </div>
+      </section>
+
+      <section class="container seo-related" aria-labelledby="related-title">
+        <h2 id="related-title">More bank statement converters</h2>
+        <ul class="related-grid">
+          <li><a href="/statements/chase-statement-to-excel">Chase statement → Excel</a></li>
+          <li><a href="/statements/bank-of-america-statement-to-excel">Bank of America statement → Excel</a></li>
+          <li><a href="/statements/wells-fargo-statement-to-excel">Wells Fargo statement → Excel</a></li>
+          <li><a href="/statements/capital-one-statement-to-excel">Capital One statement → Excel</a></li>
+          <li><a href="/statements/citibank-statement-to-excel">Citibank statement → Excel</a></li>
+          <li><a href="/statements/navy-federal-statement-to-excel">Navy Federal statement → Excel</a></li>
+          <li><a href="/statements/usaa-statement-to-excel">USAA statement → Excel</a></li>
+          <li><a href="/statements/pnc-bank-statement-to-excel">PNC Bank statement → Excel</a></li>
+          <li><a href="/statements/td-bank-statement-to-excel">TD Bank statement → Excel</a></li>
+          <li><a href="/statements/barclays-statement-to-excel">Barclays statement → Excel</a></li>
+          <li><a href="/statements/hsbc-statement-to-excel">HSBC statement → Excel</a></li>
+          <li><a href="/statements/pdf-bank-statement-to-quickbooks-csv">PDF statement → QuickBooks CSV</a></li>
+          <li><a href="/statements/pdf-bank-statement-to-xero-csv">PDF statement → Xero CSV</a></li>
+          <li><a href="/statements/pdf-bank-statement-to-wave-csv">PDF statement → Wave CSV</a></li>
+          <li><a href="/statements/garanti-bbva-ekstre-pdf-excel">Garanti BBVA ekstre → Excel</a></li>
+          <li><a href="/statements/is-bankasi-ekstre-pdf-excel">İş Bankası ekstre → Excel</a></li>
+          <li><a href="/statements/akbank-ekstre-pdf-excel">Akbank ekstre → Excel</a></li>
+          <li><a href="/statements/american-express-statement-to-excel">American Express statement → Excel</a></li>
+          <li><a href="/statements/lloyds-bank-statement-to-excel">Lloyds statement → Excel</a></li>
+          <li><a href="/statements/wise-statement-to-excel" aria-current="page">Wise statement → Excel</a></li>
+          <li><a href="/statements/revolut-statement-to-excel">Revolut statement → Excel</a></li>
+          <li><a href="/bank-statement-to-excel">All bank statements → Excel &amp; CSV</a></li>
+          <li><a href="/tools/redact-bank-statement-pdf">Redact a bank statement PDF</a></li>
+          <li><a href="/verify">Verify local processing</a></li>
+          <li><a href="/">PDF Redactor</a></li>
+        </ul>
+      </section>
+
+    </main>
+
+    <footer class="site-footer">
+      <div class="container footer-inner">
+        <div class="footer-brand">
+          <div class="footer-brand-name">
+            <span class="footer-brand-mark" aria-hidden="true">
+              <img src="/logo-192.png" alt="" width="28" height="28" style="border-radius: 6px" />
+            </span>
+            <span>Redaktix</span>
+          </div>
+          <p>
+            Local-first bank statement conversion. Statements are parsed inside this browser tab —
+            never uploaded, stored or sent to a server.
+          </p>
+          <span class="footer-note-pill">0 KB uploaded · stays on your device</span>
+        </div>
+
+        <div class="footer-col">
+          <span class="footer-heading">Product</span>
+          <a href="/">PDF Redactor</a>
+          <a href="/bank-statement-to-excel.html">Bank Statement to Excel</a>
+          <a href="/tools/">All PDF Tools</a>
+          <a href="/tools/redact-bank-statement-pdf/">Redact a Bank Statement PDF</a>
+        </div>
+
+        <div class="footer-col">
+          <span class="footer-heading">Trust &amp; Legal</span>
+          <a href="/security/">Security Proof</a>
+          <a href="/verify/">Verify It Yourself</a>
+          <a href="/privacy.html">Privacy Policy</a>
+          <a href="/terms.html">Terms of Service</a>
+          <a href="mailto:support@redaktix.com">support@redaktix.com</a>
+        </div>
+      </div>
+      <div class="container footer-bottom">
+        <span>Redaktix · Local-first bank statement conversion</span>
+        <span>Files never leave your browser.</span>
+      </div>
+    </footer>
+
+    <script type="module" src="/src/js/statement-app.js"></script>
+  </body>
+</html>

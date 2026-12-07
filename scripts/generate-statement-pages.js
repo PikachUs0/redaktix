@@ -582,6 +582,137 @@ const PAGES = {
       },
     ],
   },
+  "american-express-statement-to-excel": {
+    label: "American Express",
+    toolLabel: "American Express Statement to Excel & CSV",
+    title: "American Express Statement to Excel & CSV — Redaktix",
+    description:
+      "Convert American Express card statement PDFs into Excel or CSV in your browser. Local parsing, balance checks and 0 KB uploaded to any server.",
+    h1: "American Express statements \u2192 Excel & CSV.",
+    sub: "Drop the Amex statement PDFs you exported and Redaktix parses every transaction in this tab. Card numbers and balances are never uploaded, so only you see them.",
+    faqTitle: "American Express statement conversion FAQ",
+    faq: [
+      {
+        question: "Can I convert an American Express statement PDF?",
+        answer:
+          "Yes. Download the statement as a PDF from your Amex account and drop it here. Redaktix reads the transaction lines, including charges, credits and payments, on your device.",
+      },
+      {
+        question: "Does the export keep charges and payments on the right side?",
+        answer:
+          "Charges land in the debit column and payments or credits in the credit column, so the running balance in the workbook matches the statement you downloaded.",
+      },
+      {
+        question: "Can I convert several Amex statements at once?",
+        answer:
+          "Drop multiple PDFs together. Each statement opens as its own tab, and you can export them separately or merge them into one chronological file.",
+      },
+      {
+        question: "Is my Amex statement uploaded anywhere?",
+        answer:
+          "No. There is no upload endpoint. The PDF and the parsed transactions stay in this tab's memory and are discarded when you close or refresh the page.",
+      },
+    ],
+  },
+  "lloyds-bank-statement-to-excel": {
+    label: "Lloyds Bank",
+    related: "Lloyds statement \u2192 Excel",
+    toolLabel: "Lloyds Bank Statement to Excel & CSV",
+    title: "Lloyds Bank Statement to Excel & CSV Locally — Redaktix",
+    description:
+      "Convert Lloyds Bank statement PDFs to Excel or CSV in your browser. Local parsing, printed-balance reconciliation and zero file uploads at any point.",
+    h1: "Lloyds Bank statements \u2192 Excel & CSV.",
+    sub: "Turn a Lloyds Bank statement PDF into a spreadsheet without sending account details to a third party. The document is parsed in this tab and never transmitted.",
+    faqTitle: "Lloyds Bank statement conversion FAQ",
+    faq: [
+      {
+        question: "Can I convert a Lloyds Bank statement PDF?",
+        answer:
+          "Yes. Download the statement from Lloyds Online Banking as a PDF and drop it here. Redaktix reads the dated transaction lines and the opening and closing balances on your device.",
+      },
+      {
+        question: "Does it handle UK date formats?",
+        answer:
+          "Yes. Day-first dates and amounts with thousands separators are read as printed on the statement and written consistently into the Excel and CSV exports.",
+      },
+      {
+        question: "Can I export both Excel and CSV?",
+        answer:
+          "Yes. Parse once and download an .xlsx workbook for analysis or a CSV for a bookkeeping import; both formats come from the same parsed transactions.",
+      },
+      {
+        question: "Is my Lloyds statement uploaded?",
+        answer:
+          "No. There is no server component for conversion. The PDF and the parsed rows remain in tab memory and disappear when the tab is closed.",
+      },
+    ],
+  },
+  "wise-statement-to-excel": {
+    label: "Wise",
+    related: "Wise statement \u2192 Excel",
+    toolLabel: "Wise Statement to Excel & CSV",
+    title: "Wise Statement to Excel & CSV, Locally — Redaktix",
+    description:
+      "Convert Wise statement PDFs into Excel or CSV in your browser. Multi-currency lines are parsed as printed, with local processing and zero uploads.",
+    h1: "Wise statements \u2192 Excel & CSV.",
+    sub: "Drop a Wise statement PDF and get a structured table of every transaction. The file is read in this browser tab, so balances and recipient details stay on your device.",
+    faqTitle: "Wise statement conversion FAQ",
+    faq: [
+      {
+        question: "Can I convert a Wise statement PDF?",
+        answer:
+          "Yes. Export the statement as a PDF from Wise and drop it here. Redaktix extracts each transaction with its date, description, amount and balance locally.",
+      },
+      {
+        question: "How are multi-currency transactions handled?",
+        answer:
+          "Amounts are exported exactly as printed on the statement, including any conversion line Wise shows. Redaktix does not recalculate exchange rates or invent values.",
+      },
+      {
+        question: "Can I merge several monthly Wise statements?",
+        answer:
+          "Yes. Drop them together, review each tab, then export separately or merge the rows chronologically into a single workbook.",
+      },
+      {
+        question: "Is my Wise statement sent to a server?",
+        answer:
+          "No. There is no upload endpoint. The PDF bytes and parsed transactions stay in this tab and are discarded when you close or refresh the page.",
+      },
+    ],
+  },
+  "revolut-statement-to-excel": {
+    label: "Revolut",
+    related: "Revolut statement \u2192 Excel",
+    toolLabel: "Revolut Statement to Excel & CSV",
+    title: "Revolut Statement to Excel & CSV Locally — Redaktix",
+    description:
+      "Turn Revolut statement PDFs into Excel or CSV in your browser. Local parsing, balance checks and no card or account data uploaded anywhere.",
+    h1: "Revolut statements \u2192 Excel & CSV.",
+    sub: "Convert a Revolut statement into a spreadsheet without handing card data to a server. Parsing happens in this tab, so the document stays on your device.",
+    faqTitle: "Revolut statement conversion FAQ",
+    faq: [
+      {
+        question: "Can I convert a Revolut statement PDF?",
+        answer:
+          "Yes. Download the statement as a PDF from Revolut and drop it on this page. Redaktix rebuilds the transaction table from the text inside the document.",
+      },
+      {
+        question: "Are card payments and top-ups separated?",
+        answer:
+          "Each row keeps its date, description, debit or credit amount and running balance, so top-ups and card payments stay distinguishable in the export.",
+      },
+      {
+        question: "Does it support statements from more than one currency account?",
+        answer:
+          "Statements are parsed as printed. If Revolut lists converted amounts on their own lines, those lines are preserved rather than recalculated.",
+      },
+      {
+        question: "Is my Revolut statement uploaded?",
+        answer:
+          "No. There is no server-side conversion. The PDF and the recognized values stay in tab memory and are discarded when the page is closed.",
+      },
+    ],
+  },
 };
 
 for (const slug of Object.keys(PAGES)) {
