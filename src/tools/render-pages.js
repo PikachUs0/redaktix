@@ -1,4 +1,4 @@
-import { TOOLS, getToolBySlug, resolveSiteOrigin, sitemapPaths, toolPublicPath } from "./registry.js";
+import { TOOLS, getToolBySlug, resolveSiteOrigin, sitemapPaths, toolCleanPath, toolPublicPath } from "./registry.js";
 
 export function escapeHtml(value) {
   return String(value ?? "")
@@ -72,21 +72,22 @@ const TOOL_DROPZONE_EXTRA_STYLES = `.tool-sample-row{display:flex;flex-wrap:wrap
 .tool-related ul{margin:0;padding-left:18px}
 .tool-related li{margin:4px 0}`;
 
-const TOOL_BRAND_IMG = `<img src="/logo-192.png" alt="Redaktix" width="28" height="28" style="border-radius:6px;vertical-align:middle;margin-right:8px">`;
+const TOOL_BRAND_IMG = `<img src="/logo-192.png" alt="Redaktix" width="28" height="28">`;
 const TOOL_HEADER = `<header class="tool-header" data-pwa-install-mount><a class="tool-brand" href="/">${TOOL_BRAND_IMG}Redaktix</a><a class="tool-trust" href="/security/">🟢 100% Local Processing (Zero Data Upload)</a></header>`;
 
 export function renderToolPage(entry, options = {}) {
   const styleHref = options.styleHref || "/src/css/tool-page.css";
   const scriptSrc = options.scriptSrc || "/src/js/tool-page.js";
   const origin = originFor(options.env);
-  const path = toolPublicPath(entry);
-  const canonicalUrl = `${origin}${path}`;
+  const cleanPath = toolCleanPath(entry);
+  const canonicalUrl = `${origin}${cleanPath}`;
+  const pageTitle = entry.seoTitle || `${entry.title} — Redaktix`;
   const relatedItems = entry.relatedSlugs
     .map((slug) => getToolBySlug(slug))
     .filter(Boolean)
-    .map((item) => `<li><a href="${escapeHtml(toolPublicPath(item))}">${escapeHtml(item.h1)}</a></li>`);
+    .map((item) => `<li><a href="${escapeHtml(toolCleanPath(item))}">${escapeHtml(item.h1)}</a></li>`);
   if (entry.slug === "redact-bank-statement-pdf") {
-    relatedItems.push(`<li><a href="/bank-statement-to-excel.html">Convert a bank statement PDF to Excel</a></li>`);
+    relatedItems.push(`<li><a href="/bank-statement-to-excel">Convert a bank statement PDF to Excel</a></li>`);
   }
   const related = relatedItems.join("");
   const faqHtml = entry.faqList.map((item) => `<details class="tool-faq"><summary>${escapeHtml(item.question)}</summary><p>${escapeHtml(item.answer)}</p></details>`).join("");
@@ -99,7 +100,7 @@ export function renderToolPage(entry, options = {}) {
     name: entry.title,
     applicationCategory: "SecurityApplication",
     operatingSystem: "Web",
-    url: `${origin}${path}`,
+    url: canonicalUrl,
     offers: { "@type": "Offer", price: "0", priceCurrency: "USD" },
     browserRequirements: "Requires a browser with WebAssembly",
     description: entry.introText,
@@ -109,16 +110,16 @@ export function renderToolPage(entry, options = {}) {
     "@type": "BreadcrumbList",
     itemListElement: [
       { "@type": "ListItem", position: 1, name: "Redaktix", item: `${origin}/` },
-      { "@type": "ListItem", position: 2, name: "Tools", item: `${origin}/tools/` },
-      { "@type": "ListItem", position: 3, name: entry.h1, item: `${origin}${path}` },
+      { "@type": "ListItem", position: 2, name: "Tools", item: `${origin}/tools` },
+      { "@type": "ListItem", position: 3, name: entry.h1, item: canonicalUrl },
     ],
   };
   const topNav = `<nav class="tool-topnav" aria-label="Primary">
 <a href="/">Home</a>
-<a href="/editor.html">PDF Editor</a>
-<a href="/bank-statement-to-excel.html">Bank Statement to Excel</a>
-<a href="/verify/">Verify</a>
-<a href="/tools/">All Tools</a>
+<a href="/editor">PDF Editor</a>
+<a href="/bank-statement-to-excel">Bank Statement to Excel</a>
+<a href="/verify">Verify</a>
+<a href="/tools">All Tools</a>
 </nav>`;
   const body = `${TOOL_HEADER}
 ${topNav}
@@ -143,7 +144,7 @@ ${faqHtml}
 <aside class="tool-related" aria-label="Related tools"><h2>Related tools</h2><ul>${related}</ul></aside>
 </main>`;
   return pageShell({
-    title: `${entry.title} — Redaktix`,
+    title: pageTitle,
     lang: entry.lang || "en",
     description: entry.metaDescription || entry.introText,
     canonicalPath: canonicalUrl,
@@ -154,7 +155,7 @@ ${faqHtml}
     extraStyles: TOOL_DROPZONE_EXTRA_STYLES,
     og: {
       type: "website",
-      title: `${entry.title} — Redaktix`,
+      title: pageTitle,
       description: entry.metaDescription || entry.introText,
       url: canonicalUrl,
       image: `${origin}/icons/icon-512.png`,
@@ -164,27 +165,40 @@ ${faqHtml}
 
 export function renderToolsIndex(options = {}) {
   const styleHref = options.styleHref || "/src/css/tool-page.css";
-  const links = TOOLS.map((entry) => `<li><a href="${escapeHtml(toolPublicPath(entry))}">${escapeHtml(entry.h1)}</a><p>${escapeHtml(entry.introText)}</p></li>`).join("");
+  const origin = originFor(options.env);
+  const links = TOOLS.map((entry) => `<li><a href="${escapeHtml(toolCleanPath(entry))}">${escapeHtml(entry.h1)}</a><p>${escapeHtml(entry.introText)}</p></li>`).join("");
   const body = `${TOOL_HEADER}
 <main class="tool-main">
 <h1>Screenshot redaction tools</h1>
 <p class="tool-intro">Each tool opens Redaktix with one detector preset. OCR stays in the browser and starts only after you drop, paste, or select a screenshot.</p>
 <ul class="tool-index">${links}</ul>
 </main>`;
+  const title = "Nineteen Local Screenshot Redaction Tools — Redaktix";
+  const description = "Single-purpose browser tools that black out API keys, emails, phone numbers, IP addresses, cards, JWTs and IDs locally. No upload, no account.";
   return pageShell({
-    title: "Screenshot redaction tools — Redaktix",
-    description: "Local screenshot tools for API keys, email, phone numbers, IP addresses, cards, JWTs, and Turkish ID numbers.",
-    canonicalPath: "/tools/",
+    title,
+    description,
+    canonicalPath: `${origin}/tools`,
     jsonLdBlocks: [],
     body,
     scriptSrc: "",
     styleHref,
+    og: {
+      type: "website",
+      title,
+      description,
+      url: `${origin}/tools`,
+      image: `${origin}/icons/icon-512.png`,
+    },
   });
 }
 
 export function renderSecurityPage(options = {}) {
   const styleHref = options.styleHref || "/src/css/tool-page.css";
   const origin = originFor(options.env);
+  const canonicalUrl = `${origin}/security`;
+  const title = "Verify Redaktix Redacts PDFs Without Uploading Anything";
+  const description = "Follow the Chrome DevTools steps that prove screenshot pixels, OCR and redaction stay inside your browser tab. No upload, no server copy, no trace.";
   const body = `${TOOL_HEADER}
 <main class="tool-main">
 <h1>Local-first processing</h1>
@@ -205,28 +219,28 @@ export function renderSecurityPage(options = {}) {
 <li>Same-origin files under /assets/ocr are the OCR engine and language data, not your screenshot.</li>
 <li>The screenshot file name is not a request URL. Closing the tab drops the decoded image.</li>
 </ol>
-<p><a href="/tools/">Browse the single-purpose tools</a></p>
+<p><a href="/tools">Browse the single-purpose tools</a></p>
 </main>`;
   return pageShell({
-    title: "Local processing proof — Redaktix",
-    description: "How to confirm Redaktix keeps screenshot pixels in the browser and does not upload the image.",
-    canonicalPath: "/security/",
+    title,
+    description,
+    canonicalPath: canonicalUrl,
     jsonLdBlocks: [{
       "@context": "https://schema.org",
       "@type": "WebApplication",
       name: "Redaktix",
       applicationCategory: "SecurityApplication",
       operatingSystem: "Web",
-      url: `${origin}/security/`,
+      url: canonicalUrl,
     }],
     body,
     scriptSrc: "",
     styleHref,
     og: {
       type: "website",
-      title: "Local processing proof — Redaktix",
-      description: "How to confirm Redaktix keeps screenshot pixels in the browser and does not upload the image.",
-      url: `${origin}/security/`,
+      title,
+      description,
+      url: canonicalUrl,
       image: `${origin}/icons/icon-512.png`,
     },
   });

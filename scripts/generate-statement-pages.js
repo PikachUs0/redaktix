@@ -15,7 +15,6 @@ import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { dirname, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import {
-  BANK_STATEMENT_PATH,
   STATEMENT_SLUGS,
   statementPublicPath,
 } from "../src/tools/statement-paths.js";
@@ -100,9 +99,9 @@ const PAGES = {
   "wells-fargo-statement-to-excel": {
     label: "Wells Fargo",
     toolLabel: "Wells Fargo Statement to Excel",
-    title: "Wells Fargo Bank Statement to Excel — Redaktix",
+    title: "Wells Fargo Statement to Excel & CSV Locally — Redaktix",
     description:
-      "Convert Wells Fargo statement PDFs to Excel workbooks and CSV in your browser. Local parsing, balance reconciliation and zero uploads.",
+      "Convert Wells Fargo statement PDFs to Excel workbooks or CSV in your browser. Local parsing, balance reconciliation and zero file uploads at all.",
     h1: "Wells Fargo statements \u2192 clean Excel workbooks.",
     sub: "Drop a Wells Fargo PDF statement and get a structured workbook with dates, descriptions, debits, credits and balances. The file stays on your device the whole time.",
     faqTitle: "Wells Fargo statement conversion FAQ",
@@ -134,7 +133,7 @@ const PAGES = {
     toolLabel: "Capital One Statement to Excel & QuickBooks",
     title: "Capital One Statement to Excel & QuickBooks — Redaktix",
     description:
-      "Turn Capital One credit card and bank statement PDFs into Excel or QuickBooks CSV locally. No uploads, no account credentials, 0 KB sent.",
+      "Turn Capital One credit card and bank statement PDFs into Excel or QuickBooks CSV locally. No uploads, no account credentials, and 0 KB ever sent.",
     h1: "Capital One statements \u2192 Excel & QuickBooks CSV.",
     sub: "Convert Capital One credit card and banking statements into a spreadsheet without sending card data anywhere. Parsing happens in this browser tab, offline-ready.",
     faqTitle: "Capital One statement conversion FAQ",
@@ -164,9 +163,9 @@ const PAGES = {
   "citibank-statement-to-excel": {
     label: "Citibank",
     toolLabel: "Citibank Statement to Excel & CSV",
-    title: "Citibank Statement to Excel & CSV — Redaktix",
+    title: "Citibank Statement to Excel or CSV Locally — Redaktix",
     description:
-      "Convert Citibank checking and credit card statement PDFs to Excel or CSV in your browser. Local parsing, balance checks, zero uploads.",
+      "Convert Citibank checking and credit card statement PDFs to Excel or CSV in your browser. Local parsing, balance checks and zero uploads of any kind.",
     h1: "Citibank statements \u2192 Excel & CSV.",
     sub: "Read Citibank statement PDFs directly in this tab and export a clean spreadsheet. Account numbers, balances and transactions are never uploaded.",
     faqTitle: "Citibank statement conversion FAQ",
@@ -196,9 +195,9 @@ const PAGES = {
   "navy-federal-statement-to-excel": {
     label: "Navy Federal",
     toolLabel: "Navy Federal Statement to Excel",
-    title: "Navy Federal Statement to Excel — Redaktix",
+    title: "Navy Federal Bank Statement to Excel & CSV — Redaktix",
     description:
-      "Convert Navy Federal Credit Union statement PDFs to Excel or CSV in your browser. On-device parsing with balance reconciliation and no uploads.",
+      "Convert Navy Federal Credit Union statement PDFs to Excel or CSV in your browser. On-device parsing with balance reconciliation and no uploads at all.",
     h1: "Navy Federal statements \u2192 Excel & CSV.",
     sub: "Turn Navy Federal Credit Union statement PDFs into a spreadsheet without exposing membership or account details to a server. Everything runs locally.",
     faqTitle: "Navy Federal statement conversion FAQ",
@@ -228,9 +227,9 @@ const PAGES = {
   "usaa-statement-to-excel": {
     label: "USAA",
     toolLabel: "USAA Statement to Excel & CSV",
-    title: "USAA Bank Statement to Excel & CSV — Redaktix",
+    title: "USAA Bank Statement to Excel & CSV Locally — Redaktix",
     description:
-      "Convert USAA bank and credit card statement PDFs into Excel or CSV locally. No sign-in, no uploads, balance reconciliation included.",
+      "Convert USAA bank and credit card statement PDFs into Excel or CSV locally. No sign-in, no uploads, and full balance reconciliation always included.",
     h1: "USAA statements \u2192 Excel & CSV, on-device.",
     sub: "Drop your USAA statement PDF and export a clean transaction table. The document is parsed in this tab, so banking details never touch a network request.",
     faqTitle: "USAA statement conversion FAQ",
@@ -260,9 +259,9 @@ const PAGES = {
   "pnc-bank-statement-to-excel": {
     label: "PNC Bank",
     toolLabel: "PNC Bank Statement to Excel & CSV",
-    title: "PNC Bank Statement to Excel & CSV — Redaktix",
+    title: "PNC Bank Statement to Excel & CSV Locally — Redaktix",
     description:
-      "Convert PNC Bank statement PDFs to Excel or CSV in your browser. Local parsing, reconciliation checks, and zero file uploads.",
+      "Convert PNC Bank statement PDFs to Excel or CSV in your browser. Local parsing, reconciliation checks against the printed balance, and zero file uploads.",
     h1: "PNC statements \u2192 Excel & CSV.",
     sub: "Convert PNC Bank statement PDFs into a spreadsheet entirely on your device. Transactions, balances and account numbers stay in this tab.",
     faqTitle: "PNC statement conversion FAQ",
@@ -324,9 +323,9 @@ const PAGES = {
   "barclays-statement-to-excel": {
     label: "Barclays",
     toolLabel: "Barclays Statement to Excel & Xero",
-    title: "Barclays Statement to Excel & Xero — Redaktix",
+    title: "Barclays Statement to Excel & Xero CSV Locally — Redaktix",
     description:
-      "Convert Barclays statement PDFs to Excel or Xero-ready CSV in your browser. Local parsing, no uploads, no bank login required.",
+      "Convert Barclays statement PDFs to Excel or Xero-ready CSV in your browser. Local parsing, no uploads, and absolutely no bank login required at any point.",
     h1: "Barclays statements \u2192 Excel & Xero CSV.",
     sub: "Turn Barclays statement PDFs into a spreadsheet or a Xero import file without sending financial data to a third-party service. Parsing is local.",
     faqTitle: "Barclays statement conversion FAQ",
@@ -356,9 +355,9 @@ const PAGES = {
   "hsbc-statement-to-excel": {
     label: "HSBC",
     toolLabel: "HSBC Statement to Excel & CSV",
-    title: "HSBC Statement to Excel & CSV — Redaktix",
+    title: "HSBC Bank Statement to Excel & CSV Locally — Redaktix",
     description:
-      "Convert HSBC statement PDFs to Excel or CSV locally in your browser. Multi-account parsing, balance checks and zero uploads.",
+      "Convert HSBC statement PDFs to Excel or CSV locally in your browser. Multi-account parsing, printed-balance checks and zero file uploads at any point.",
     h1: "HSBC statements \u2192 Excel & CSV.",
     sub: "Drop an HSBC statement PDF and get a clean transaction table. The document is parsed on your device, so balances and account numbers stay private.",
     faqTitle: "HSBC statement conversion FAQ",
@@ -389,9 +388,9 @@ const PAGES = {
     label: "QuickBooks",
     related: "PDF statement \u2192 QuickBooks CSV",
     toolLabel: "PDF Statement to QuickBooks CSV",
-    title: "Convert PDF Bank Statement to QuickBooks CSV Offline — Redaktix",
+    title: "PDF Statement to QuickBooks CSV, Offline — Redaktix",
     description:
-      "Convert any bank's PDF statement into a QuickBooks-ready CSV offline in your browser. No uploads, no signup, no bank connection.",
+      "Convert any bank's PDF statement into a QuickBooks-ready CSV offline in your browser. No uploads, no signup, and no bank connection of any kind.",
     h1: "PDF bank statements \u2192 QuickBooks CSV, offline.",
     sub: "One workflow for every bank: drop the statement PDF, review the parsed transactions, and export a QuickBooks CSV without uploading a single byte.",
     faqTitle: "PDF statement to QuickBooks FAQ",
@@ -424,7 +423,7 @@ const PAGES = {
     toolLabel: "PDF Statement to Xero CSV",
     title: "Convert PDF Bank Statement to Xero CSV Offline — Redaktix",
     description:
-      "Convert any bank's PDF statement into a Xero-ready CSV offline in your browser. Parse transactions locally, reconcile balances and export without uploading a byte.",
+      "Convert any bank's PDF statement into a Xero-ready CSV offline in your browser. Parse transactions locally, reconcile balances and upload nothing.",
     h1: "PDF bank statements \u2192 Xero CSV, offline.",
     sub: "One workflow for every bank: drop the statement PDF, review the parsed transactions, and export a Xero bank import CSV without uploading a single byte.",
     faqTitle: "PDF statement to Xero FAQ",
@@ -457,7 +456,7 @@ const PAGES = {
     toolLabel: "PDF Statement to Wave Accounting CSV",
     title: "Convert PDF Bank Statement to Wave CSV Offline — Redaktix",
     description:
-      "Turn any bank's PDF statement into a Wave Accounting CSV offline in your browser. Local parsing, balance checks and zero uploads.",
+      "Turn any bank's PDF statement into a Wave Accounting CSV offline in your browser. Local parsing, printed balance checks and zero file uploads anywhere.",
     h1: "PDF bank statements \u2192 Wave Accounting CSV.",
     sub: "Drop the statement PDF, review every parsed transaction, and export a CSV you can import into Wave without sending financial data to a server.",
     faqTitle: "PDF statement to Wave FAQ",
@@ -556,7 +555,7 @@ const PAGES = {
     toolLabel: "Akbank Ekstre \u2192 Excel & CSV",
     title: "Akbank Hesap Özeti PDF'ten Excel & CSV'ye — Redaktix",
     description:
-      "Akbank hesap özeti PDF'lerini tarayıcınızda Excel veya CSV'ye dönüştürün. Tarayıcıda yerel ayrıştırma, bakiye mutabakatı ve sıfır yükleme.",
+      "Akbank hesap özeti PDF'lerini tarayıcınızda Excel veya CSV'ye dönüştürün. Tarayıcıda yerel ayrıştırma, tam bakiye mutabakatı ve sıfır dosya yüklemesi.",
     h1: "Akbank hesap özeti \u2192 Excel & CSV.",
     sub: "Akbank'tan indirdiğiniz hesap özetini bırakın ve düzenli bir işlem tablosu alın. Belge bu sekmede ayrıştırılır; bakiyeler ve hesap bilgileri cihazınızdan çıkmaz.",
     faqTitle: "Akbank ekstre dönüştürme SSS",
@@ -623,17 +622,21 @@ function renderFaqItems(page) {
     .join("\n");
 }
 
+function statementCleanPath(slug) {
+  return statementPublicPath(slug).replace(/\.html$/, "");
+}
+
 function renderRelatedLinks(currentSlug) {
   return STATEMENT_SLUGS.map((slug) => {
     const page = PAGES[slug];
     const current = slug === currentSlug ? ' aria-current="page"' : "";
     const label = page.related || `${page.label} statement \u2192 Excel`;
-    return `          <li><a href="${statementPublicPath(slug)}"${current}>${escapeHtml(label)}</a></li>`;
+    return `          <li><a href="${statementCleanPath(slug)}"${current}>${escapeHtml(label)}</a></li>`;
   }).join("\n");
 }
 
 function renderJsonLd(page, slug) {
-  const url = `${ORIGIN}/statements/${slug}/`;
+  const url = `${ORIGIN}${statementCleanPath(slug)}`;
   const software = {
     "@context": "https://schema.org",
     "@type": "SoftwareApplication",
@@ -659,7 +662,7 @@ function renderJsonLd(page, slug) {
     "@type": "BreadcrumbList",
     itemListElement: [
       { "@type": "ListItem", position: 1, name: "Redaktix", item: `${ORIGIN}/` },
-      { "@type": "ListItem", position: 2, name: "Bank statement to Excel", item: `${ORIGIN}${BANK_STATEMENT_PATH}` },
+      { "@type": "ListItem", position: 2, name: "Bank statement to Excel", item: `${ORIGIN}/bank-statement-to-excel` },
       { "@type": "ListItem", position: 3, name: page.toolLabel, item: url },
     ],
   };
@@ -673,7 +676,7 @@ function renderJsonLd(page, slug) {
 function renderPage(template, slug) {
   const page = PAGES[slug];
   const lang = TURKISH_STATEMENT_SLUGS.has(slug) ? "tr" : "en";
-  const canonical = `${ORIGIN}/statements/${slug}/`;
+  const canonical = `${ORIGIN}${statementCleanPath(slug)}`;
   let html = template;
 
   html = replaceOnce(
@@ -729,7 +732,7 @@ function renderPage(template, slug) {
   html = replaceOnce(
     html,
     /(<nav class="header-nav" aria-label="Redaktix tools">\s*<a class="header-link" href="\/">PDF Redactor<\/a>)/,
-    `$1\n            <a class="header-link" href="${BANK_STATEMENT_PATH}">All bank statements</a>`,
+    `$1\n            <a class="header-link" href="/bank-statement-to-excel">All bank statements</a>`,
     "header nav"
   );
 
@@ -744,9 +747,9 @@ ${renderFaqItems(page)}
         <h2 id="related-title">More bank statement converters</h2>
         <ul class="related-grid">
 ${renderRelatedLinks(slug)}
-          <li><a href="${BANK_STATEMENT_PATH}">All bank statements \u2192 Excel &amp; CSV</a></li>
-          <li><a href="/tools/redact-bank-statement-pdf/">Redact a bank statement PDF</a></li>
-          <li><a href="/verify/">Verify local processing</a></li>
+          <li><a href="/bank-statement-to-excel">All bank statements \u2192 Excel &amp; CSV</a></li>
+          <li><a href="/tools/redact-bank-statement-pdf">Redact a bank statement PDF</a></li>
+          <li><a href="/verify">Verify local processing</a></li>
           <li><a href="/">PDF Redactor</a></li>
         </ul>
       </section>

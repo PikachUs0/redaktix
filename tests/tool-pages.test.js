@@ -64,23 +64,23 @@ describe("tool registry", () => {
     const page = renderToolPage(getToolBySlug("hide-api-key"));
     assert.match(page, /<h1>Hide an API key in a screenshot<\/h1>/);
     assert.match(page, /Paste a bug report or dashboard capture/);
-    assert.match(page, /<link rel="canonical" href="https:\/\/redaktix\.com\/tools\/hide-api-key\/">/);
-    assert.match(page, /<meta property="og:url" content="https:\/\/redaktix\.com\/tools\/hide-api-key\/">/);
+    assert.match(page, /<link rel="canonical" href="https:\/\/redaktix\.com\/tools\/hide-api-key">/);
+    assert.match(page, /<meta property="og:url" content="https:\/\/redaktix\.com\/tools\/hide-api-key">/);
     assert.match(page, /<meta name="twitter:card" content="summary">/);
     assert.match(page, /<nav class="tool-topnav" aria-label="Primary">/);
-    assert.match(page, /<a href="\/editor\.html">PDF Editor<\/a>/);
-    assert.match(page, /<a href="\/verify\/">Verify<\/a>/);
+    assert.match(page, /<a href="\/editor">PDF Editor<\/a>/);
+    assert.match(page, /<a href="\/verify">Verify<\/a>/);
     assert.match(page, /<aside class="tool-related" aria-label="Related tools">/);
     assert.match(page, /"@type":"WebApplication"/);
     assert.match(page, /"@type":"BreadcrumbList"/);
     assert.match(page, /Does this page upload the screenshot\?/);
     assert.match(page, /data-tool-dropzone/);
     const security = renderSecurityPage();
-    assert.match(security, /<link rel="canonical" href="\/security\/">/);
+    assert.match(security, /<link rel="canonical" href="https:\/\/redaktix\.com\/security">/);
     assert.match(security, /Verify in Chrome DevTools/);
     assert.match(security, /Screenshot pixels/);
     const index = renderToolsIndex();
-    assert.match(index, /href="\/tools\/hide-api-key\/"/);
+    assert.match(index, /href="\/tools\/hide-api-key"/);
     assert.match(index, /<html lang="en">/);
   });
 
@@ -90,9 +90,9 @@ describe("tool registry", () => {
       assert.match(xml, new RegExp(`<loc>https://example.test${path.replaceAll("/", "\\/")}<\\/loc>`));
     }
     assert.equal(sitemapPaths().includes("/"), true);
-    assert.equal(sitemapPaths().includes("/security/"), true);
-    assert.equal(sitemapPaths().includes("/verify/"), true);
-    assert.equal(sitemapPaths().includes("/tools/"), true);
+    assert.equal(sitemapPaths().includes("/security"), true);
+    assert.equal(sitemapPaths().includes("/verify"), true);
+    assert.equal(sitemapPaths().includes("/tools"), true);
   });
 
   it("injects the SEO article below the dropzone for US intent tools", () => {

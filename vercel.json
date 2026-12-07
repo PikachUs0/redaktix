@@ -1,28 +1,31 @@
 {
   "$schema": "https://openapi.vercel.sh/vercel.json",
+  "cleanUrls": true,
+  "trailingSlash": false,
   "redirects": [
     {
+      "source": "/:path*",
+      "has": [{ "type": "host", "value": "www.redaktix.com" }],
+      "destination": "https://redaktix.com/:path*",
+      "permanent": true
+    },
+    {
       "source": "/tools/redact-ssn-pdf",
-      "destination": "/tools/redact-ssn-from-pdf/",
+      "destination": "/tools/redact-ssn-from-pdf",
       "permanent": true
     },
     {
-      "source": "/tools/redact-ssn-pdf/",
-      "destination": "/tools/redact-ssn-from-pdf/",
-      "permanent": true
-    },
-    {
-      "source": "/privacy",
-      "destination": "/privacy.html",
-      "permanent": true
-    },
-    {
-      "source": "/terms",
-      "destination": "/terms.html",
+      "source": "/tools/redact-ssn-pdf/(.*)",
+      "destination": "/tools/redact-ssn-from-pdf",
       "permanent": true
     }
   ],
   "headers": [
+    {
+      "source": "/(.*)",
+      "has": [{ "type": "host", "value": "redaktix.vercel.app" }],
+      "headers": [{ "key": "X-Robots-Tag", "value": "noindex, nofollow" }]
+    },
     {
       "source": "/tools/(.*)",
       "headers": [

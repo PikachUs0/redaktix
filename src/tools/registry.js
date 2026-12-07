@@ -7,6 +7,7 @@ export const TOOLS = Object.freeze([
     slug: "hide-api-key",
     lang: "en",
     title: "Hide an API key in a screenshot",
+    seoTitle: "Hide an API Key in a Screenshot, 100% Locally — Redaktix",
     h1: "Hide an API key in a screenshot",
     keyword: "hide api key in screenshot",
     metaDescription:
@@ -25,6 +26,7 @@ export const TOOLS = Object.freeze([
     slug: "blur-email",
     lang: "en",
     title: "Blur an email address in a screenshot",
+    seoTitle: "Blur an Email Address in a Screenshot Locally — Redaktix",
     h1: "Blur an email address in a screenshot",
     keyword: "blur email in screenshot",
     metaDescription:
@@ -43,6 +45,7 @@ export const TOOLS = Object.freeze([
     slug: "redact-phone-number",
     lang: "en",
     title: "Redact a phone number in a screenshot",
+    seoTitle: "Redact a Phone Number in a Screenshot Locally — Redaktix",
     h1: "Redact a phone number in a screenshot",
     keyword: "redact phone number screenshot",
     metaDescription:
@@ -61,6 +64,7 @@ export const TOOLS = Object.freeze([
     slug: "hide-ip-address",
     lang: "en",
     title: "Hide an IP address in a screenshot",
+    seoTitle: "Hide an IP Address in a Screenshot, No Upload — Redaktix",
     h1: "Hide an IP address in a screenshot",
     keyword: "hide ip address screenshot",
     metaDescription:
@@ -82,7 +86,7 @@ export const TOOLS = Object.freeze([
     h1: "Redact a credit card number in a screenshot",
     keyword: "redact credit card screenshot",
     metaDescription:
-      "Redact a credit card number in a screenshot with local Luhn validation. Confirm each detected card, cover it with a black bar or blur, and export privately.",
+      "Redact a credit card number in a screenshot with local Luhn checks. Confirm each detected card, cover it with a black bar or blur, and export privately.",
     presetProfile: "global",
     activeDetectors: ["credit_card"],
     introText: "Checkout and billing captures can contain a grouped card number. Redaktix keeps a number only when it passes the Luhn check and is not a single repeated digit, then lets you cover that region locally.",
@@ -97,6 +101,7 @@ export const TOOLS = Object.freeze([
     slug: "hide-jwt-token",
     lang: "en",
     title: "Hide a JWT in a screenshot",
+    seoTitle: "Hide a JWT Token in a Screenshot, 100% Local — Redaktix",
     h1: "Hide a JWT in a screenshot",
     keyword: "hide jwt in screenshot",
     metaDescription:
@@ -115,10 +120,11 @@ export const TOOLS = Object.freeze([
     slug: "anonymize-w2-tax-form",
     lang: "en",
     title: "Anonymize a W-2 tax form",
+    seoTitle: "Anonymize a W-2 Tax Form in Your Browser — Redaktix",
     h1: "Anonymize a W-2 tax form",
     keyword: "anonymize w2 form",
     metaDescription:
-      "Anonymize a W-2 tax form in your browser. Cover the employee name, address, SSN and bank fields locally, then export a clean copy for a lender or accountant.",
+      "Anonymize a W-2 tax form in your browser. Cover the employee name, address, SSN and bank fields locally, then export a clean copy for your accountant.",
     presetProfile: "global",
     activeDetectors: ["credit_card"],
     introText: "Blank out a W-2 before you send it to a lender, landlord, or accountant. Redaktix detects the employee name, address, and identifier values the form carries and lets you cover them locally. Export a clean image you can review or attach.",
@@ -148,10 +154,11 @@ export const TOOLS = Object.freeze([
     slug: "blur-routing-number",
     lang: "en",
     title: "Blur a bank routing number",
+    seoTitle: "Blur a Bank Routing Number on Any Check — Redaktix",
     h1: "Blur a bank routing number",
     keyword: "blur routing number",
     metaDescription:
-      "Blur a bank routing number on a check or deposit slip. Redaktix validates the ABA number locally and lets you blur or black it out before sharing the image.",
+      "Blur a bank routing number on a check or deposit slip. Redaktix validates the ABA number locally and lets you blur or black it out before you share it.",
     presetProfile: "global",
     activeDetectors: ["routing_number"],
     introText: "A bank routing (ABA) number sits next to the account number on checks and deposit slips. Redaktix reads the page locally so you can blur or black out the routing line before a screenshot leaves your machine. The image is never uploaded.",
@@ -218,6 +225,7 @@ export const TOOLS = Object.freeze([
     slug: "redact-iban-from-pdf",
     lang: "en",
     title: "Redact IBAN from a PDF — Local, Private, No Upload",
+    seoTitle: "Redact an IBAN from a PDF With No Upload — Redaktix",
     h1: "Redact IBAN from a PDF",
     keyword: "redact iban from pdf",
     metaDescription:
@@ -255,6 +263,7 @@ export const TOOLS = Object.freeze([
     slug: "hipaa-compliant-pdf-redactor",
     lang: "en",
     title: "HIPAA-Conscious PDF Redaction Tool — 100% Local, 0 Upload",
+    seoTitle: "HIPAA-Conscious PDF Redaction Tool Online — Redaktix",
     h1: "HIPAA-Conscious PDF Redaction Tool",
     keyword: "hipaa pdf redaction tool",
     metaDescription:
@@ -292,6 +301,7 @@ export const TOOLS = Object.freeze([
     slug: "remove-pdf-metadata-for-court",
     lang: "en",
     title: "Remove PDF Metadata for Court Filing — Local & Private",
+    seoTitle: "Remove PDF Metadata Before Court Filing — Redaktix",
     h1: "Remove PDF Metadata for Court Filing",
     keyword: "remove pdf metadata for court",
     metaDescription:
@@ -407,7 +417,7 @@ export const TOOLS = Object.freeze([
     h1: "KVKK Uyumlu PDF Belge Karartma",
     keyword: "kvkk uyumlu pdf karartma",
     metaDescription:
-      "KVKK kapsamında TCKN ve IBAN içeren PDF'leri tarayıcınızda karartın. Redaktix checksum ile doğrular, KVKK damgasını kalıcı işler ve dosyayı sunucuya yüklemez.",
+      "KVKK kapsamında TCKN ve IBAN içeren PDF'leri tarayıcınızda karartın. Redaktix checksum ile doğrular, KVKK damgasını kalıcı işler ve dosyayı yüklemez.",
     presetProfile: "global",
     activeDetectors: ["tckn", "iban"],
     defaultStamp: "KVKK",
@@ -440,9 +450,10 @@ export const TOOLS = Object.freeze([
     lang: "en",
     title: "Redact a Bank Statement PDF Before Sending It to Your Accountant",
     h1: "Redact a Bank Statement PDF Before Sharing",
+    seoTitle: "Redact a Bank Statement PDF Before Sharing — Redaktix",
     keyword: "redact bank statement pdf",
     metaDescription:
-      "Redact a bank statement PDF before sending it to your accountant. Validate IBANs and card numbers locally, flatten a CONFIDENTIAL stamp, and upload nothing.",
+      "Redact a bank statement PDF before sending it to your accountant. Validate IBANs and card numbers locally, flatten a CONFIDENTIAL stamp, with zero uploads.",
     presetProfile: "global",
     activeDetectors: ["iban", "credit-card", "routing"],
     defaultStamp: "CONFIDENTIAL",
@@ -477,6 +488,7 @@ export const TOOLS = Object.freeze([
     slug: "docuclipper-alternative",
     lang: "en",
     title: "DocuClipper Alternative – 100% Client-Side Bank Statement Converter, Zero Cloud Upload",
+    seoTitle: "Free DocuClipper Alternative for Statements — Redaktix",
     h1: "DocuClipper Alternative — 100% Client-Side Bank Statement Converter",
     keyword: "docuclipper alternative",
     metaDescription:
@@ -507,10 +519,11 @@ export const TOOLS = Object.freeze([
     slug: "moneythumb-alternative",
     lang: "en",
     title: "MoneyThumb Alternative – Browser-Only PDF Bank Statement to Excel & CSV",
+    seoTitle: "MoneyThumb Alternative: Local PDF Statements — Redaktix",
     h1: "MoneyThumb Alternative — Browser-Only Bank Statement to Excel & CSV",
     keyword: "moneythumb alternative",
     metaDescription:
-      "A MoneyThumb alternative that runs only in your browser. Redaktix turns PDF bank statements into Excel or CSV without uploading the file to any cloud service.",
+      "A MoneyThumb alternative that runs only in your browser. Redaktix turns PDF bank statements into Excel or CSV without uploading your file anywhere.",
     presetProfile: "global",
     activeDetectors: ["iban", "routing", "credit-card"],
     defaultStamp: "CONFIDENTIAL",
@@ -537,6 +550,7 @@ export const TOOLS = Object.freeze([
     slug: "adobe-acrobat-redaction-alternative",
     lang: "en",
     title: "Adobe Acrobat Redaction Alternative in Browser – Permanent 300 DPI Flattening",
+    seoTitle: "Acrobat Redaction Alternative in Your Browser — Redaktix",
     h1: "Adobe Acrobat Redaction Alternative — Permanent 300 DPI Flattening",
     keyword: "adobe acrobat redaction alternative",
     metaDescription:
@@ -579,6 +593,22 @@ export function toolPublicPath(entry) {
   return `/tools/${slug}/`;
 }
 
+/**
+ * Normalizes a built path to the clean URL form served by Vercel
+ * (`cleanUrls: true`, `trailingSlash: false`): no `.html`, no trailing slash.
+ */
+export function cleanUrl(path) {
+  let clean = String(path ?? "/").split("#")[0].split("?")[0];
+  clean = clean.replace(/\/index\.html$/, "/");
+  clean = clean.replace(/\.html$/, "");
+  if (clean.length > 1 && clean.endsWith("/")) clean = clean.slice(0, -1);
+  return clean === "" ? "/" : clean;
+}
+
+export function toolCleanPath(entry) {
+  return cleanUrl(toolPublicPath(entry));
+}
+
 export function getToolBySlug(slug) {
   return TOOLS.find((item) => item.slug === slug) || null;
 }
@@ -595,7 +625,7 @@ export function sitemapPaths() {
     BANK_STATEMENT_PATH,
     ...STATEMENT_PATHS,
     ...TOOLS.map((item) => toolPublicPath(item)),
-  ];
+  ].map(cleanUrl);
 }
 
 export function resolveSiteOrigin(env = globalThis.process?.env || {}) {

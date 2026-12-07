@@ -31,6 +31,12 @@ a {
   font-weight: 650;
 }
 
+.tool-brand img {
+  border-radius: 6px;
+  vertical-align: middle;
+  margin-right: 8px;
+}
+
 .tool-main h1 {
   margin: 12px 0;
   font-size: clamp(32px, 5vw, 48px);

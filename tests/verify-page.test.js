@@ -21,16 +21,16 @@ describe("/verify/ page integration", () => {
   });
 
   it("is listed in the sitemap used in dev, production, and the committed copy", () => {
-    assert.equal(sitemapPaths().includes("/verify/"), true);
+    assert.equal(sitemapPaths().includes("/verify"), true);
     const xml = renderSitemap({ REDAKTIX_ORIGIN: "https://example.test" });
-    assert.match(xml, /<loc>https:\/\/example\.test\/verify\/<\/loc>/);
-    assert.match(read("public/sitemap.xml"), /<loc>https:\/\/redaktix\.com\/verify\/<\/loc>/);
+    assert.match(xml, /<loc>https:\/\/example\.test\/verify<\/loc>/);
+    assert.match(read("public/sitemap.xml"), /<loc>https:\/\/redaktix\.com\/verify<\/loc>/);
   });
 
   it("reuses the tool-page shell instead of a bespoke header/footer", () => {
     assert.match(VERIFY_HTML, /<header class="tool-header" data-pwa-install-mount>/);
     assert.match(VERIFY_HTML, /class="tool-brand" href="\/"><img src="\/logo-192\.png"[^>]*>Redaktix</);
-    assert.match(VERIFY_HTML, /class="tool-trust" href="\/security\/"/);
+    assert.match(VERIFY_HTML, /class="tool-trust" href="\/security"/);
     assert.match(VERIFY_HTML, /<main class="tool-main verify-main">/);
     assert.match(VERIFY_HTML, /<footer class="tool-footer">/);
     assert.match(VERIFY_HTML, /href="\/src\/css\/tool-page\.css"/);
@@ -51,7 +51,8 @@ describe("/verify/ page integration", () => {
 
   it("names no third-party origin and loads no ad code", () => {
     const urls = [...VERIFY_HTML.matchAll(/https?:\/\/[^\s"'<>]+/g)].map((match) => match[0]);
-    assert.deepEqual(urls, ["https://redaktix.com/verify/"]);
+    for (const url of urls) assert.match(url, /^https:\/\/redaktix\.com\//, `${url} must be first-party`);
+    assert.ok(urls.includes("https://redaktix.com/verify"), "verify page needs its absolute canonical URL");
     assert.doesNotMatch(VERIFY_HTML, /googlesyndication|adsbygoogle/i);
     assert.doesNotMatch(VERIFY_HTML, /<ins\b/i);
     assert.doesNotMatch(VERIFY_JS, /https?:\/\//);
@@ -79,7 +80,7 @@ describe("/verify/ page integration", () => {
     const landing = read("index.html");
     assert.match(landing, /data-path="verify"\s+href="\/verify\/">Verify</);
     assert.match(landing, /data-path="verify" href="\/verify\/">Verify It Yourself</);
-    assert.match(landing, /<a href="\/verify\/">run the verification tests<\/a>/);
+    assert.match(landing, /href="\/verify\/"\s+data-i18n="nav\.verify">Verify</);
     assert.match(read("src/js/editor.js"), /class="review-verify-link" href="\/verify\/"/);
     assert.match(read("README.md"), /\(\/verify\/\)/);
   });
