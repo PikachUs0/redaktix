@@ -10,6 +10,18 @@
       "permanent": true
     },
     {
+      "source": "/(.*)",
+      "has": [{ "type": "header", "key": "x-forwarded-proto", "value": "http" }],
+      "destination": "https://redaktix.com/$1",
+      "permanent": true
+    },
+    {
+      "source": "/",
+      "has": [{ "type": "query", "key": "demo", "value": "sample" }],
+      "destination": "/bank-statement-to-excel?demo=sample",
+      "permanent": true
+    },
+    {
       "source": "/tools/redact-ssn-pdf",
       "destination": "/tools/redact-ssn-from-pdf",
       "permanent": true

@@ -115,6 +115,15 @@ export function renderToolPage(entry, options = {}) {
       { "@type": "ListItem", position: 3, name: entry.h1, item: canonicalUrl },
     ],
   };
+  const faqPage = {
+    "@context": "https://schema.org",
+    "@type": "FAQPage",
+    mainEntity: entry.faqList.map((item) => ({
+      "@type": "Question",
+      name: item.question,
+      acceptedAnswer: { "@type": "Answer", text: item.answer },
+    })),
+  };
   const topNav = `<nav class="tool-topnav" aria-label="Primary">
 <a href="/">Home</a>
 <a href="/editor">PDF Editor</a>
@@ -149,7 +158,7 @@ ${faqHtml}
     lang: entry.lang || "en",
     description: entry.metaDescription || entry.introText,
     canonicalPath: canonicalUrl,
-    jsonLdBlocks: [webApp, crumbs],
+    jsonLdBlocks: [webApp, crumbs, faqPage],
     body,
     scriptSrc,
     styleHref,
@@ -259,7 +268,7 @@ export function renderSitemap(env) {
         return [
           "  <url>",
           `    <loc>${loc}</loc>`,
-          "    <lastmod>2026-12-07</lastmod>",
+          "    <lastmod>2026-12-08</lastmod>",
           "    <changefreq>weekly</changefreq>",
           "    <priority>0.85</priority>",
           "  </url>",

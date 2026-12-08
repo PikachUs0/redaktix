@@ -1,62 +1,24 @@
 # Redaktix
 
-> Redaktix (https://redaktix.com) is a free, 100% client-side PDF redaction and document conversion toolkit. All processing — OCR, redaction, flattening, and bank statement parsing — runs entirely in the browser tab. No files are uploaded, and no document data leaves the device.
+> Redaktix is a 100% browser-local WebAssembly PDF redactor and bank statement PDF-to-Excel/CSV converter. OCR, redaction, parsing and export all run inside the browser tab with zero server uploads — no document ever leaves the device. Free up to 3 pages; a $24 one-time lifetime license unlocks unlimited pages and every export format.
 
-## Core products
+## Core pages
 
-- [PDF Redactor](https://redaktix.com/editor.html): Browser-only PDF and image redaction. Draw boxes over sensitive content, run local OCR to detect PII (SSNs, card numbers, IBANs, phone numbers, emails, EINs, API keys, JWTs), flatten pages at 300 DPI so redacted pixels cannot be recovered, and strip document metadata before export.
-- [Bank Statement to Excel](https://redaktix.com/bank-statement-to-excel.html): Convert PDF bank statements into Excel, CSV, QuickBooks, Xero, or Wave formats locally, with row-by-row running balance verification to catch parsing errors before export.
-- [Verify / Privacy Test](https://redaktix.com/verify/): A same-origin, zero-upload diagnostic page that shows network activity while Redaktix processes a file, so users can confirm nothing is transmitted.
-- [Security](https://redaktix.com/security/): Technical description of the browser-only architecture, storage behavior, and data handling.
+- [Redaktix home](/): Browser-local WebAssembly PDF redactor. Draw redactions, run local OCR to find PII, flatten pages so redacted pixels cannot be recovered, and strip metadata before export.
+- [Bank Statement to Excel](/bank-statement-to-excel): Convert PDF bank statements to Excel (.xlsx), CSV, QuickBooks, Xero or Wave — locally, with row-by-row running-balance verification to catch parsing errors before export.
 
-## Tool directory
+## Comparisons
 
-- [All privacy tools](https://redaktix.com/tools/): Directory of every single-purpose redaction tool.
+- [Redaktix vs DocuClipper](/compare/docuclipper)
+- [Redaktix vs MoneyThumb](/compare/moneythumb)
+- [Redaktix vs Adobe Acrobat](/compare/adobe-acrobat)
+- [Redaktix vs Smallpdf](/compare/smallpdf)
 
-### Redaction tools
+## Pricing
 
-- [Redact SSN from PDF](https://redaktix.com/tools/redact-ssn-from-pdf/)
-- [Redact IBAN from PDF](https://redaktix.com/tools/redact-iban-from-pdf/)
-- [Redact credit card numbers](https://redaktix.com/tools/redact-credit-card/)
-- [Blur email addresses](https://redaktix.com/tools/blur-email/)
-- [Redact phone numbers](https://redaktix.com/tools/redact-phone-number/)
-- [Hide IP addresses](https://redaktix.com/tools/hide-ip-address/)
-- [Hide API keys](https://redaktix.com/tools/hide-api-key/)
-- [Hide JWT tokens](https://redaktix.com/tools/hide-jwt-token/)
-- [Anonymize W-2 tax forms](https://redaktix.com/tools/anonymize-w2-tax-form/)
-- [Blur routing numbers](https://redaktix.com/tools/blur-routing-number/)
-- [Redact EIN from tax documents](https://redaktix.com/tools/redact-ein-from-tax-documents/)
-- [Remove PDF metadata for court](https://redaktix.com/tools/remove-pdf-metadata-for-court/)
-- [HIPAA-compliant PDF redactor](https://redaktix.com/tools/hipaa-compliant-pdf-redactor/)
-- [GDPR PDF redaction tool](https://redaktix.com/tools/gdpr-pdf-redaction-tool/)
+- Free: up to 3 pages per document, processed locally, no account required.
+- Pro: $24 one-time lifetime license — unlimited pages, QuickBooks/Xero/Wave exports and 12-month merging.
 
-### Localized and banking tools
+## Contact
 
-- [KVKK uyumlu PDF karartma](https://redaktix.com/tools/kvkk-uyumlu-pdf-karartma/)
-- [Redact bank statement PDF](https://redaktix.com/tools/redact-bank-statement-pdf/)
-
-## Bank statement converters
-
-- [Chase statement to Excel](https://redaktix.com/statements/chase-statement-to-excel.html)
-- [Bank of America statement to Excel](https://redaktix.com/statements/bank-of-america-statement-to-excel.html)
-- [Wells Fargo statement to Excel](https://redaktix.com/statements/wells-fargo-statement-to-excel.html)
-- [Capital One statement to Excel](https://redaktix.com/statements/capital-one-statement-to-excel.html)
-- [Citibank statement to Excel](https://redaktix.com/statements/citibank-statement-to-excel.html)
-- [Navy Federal statement to Excel](https://redaktix.com/statements/navy-federal-statement-to-excel.html)
-- [USAA statement to Excel](https://redaktix.com/statements/usaa-statement-to-excel.html)
-- [PNC Bank statement to Excel](https://redaktix.com/statements/pnc-bank-statement-to-excel.html)
-- [TD Bank statement to Excel](https://redaktix.com/statements/td-bank-statement-to-excel.html)
-- [Barclays statement to Excel](https://redaktix.com/statements/barclays-statement-to-excel.html)
-- [HSBC statement to Excel](https://redaktix.com/statements/hsbc-statement-to-excel.html)
-- [PDF bank statement to QuickBooks CSV](https://redaktix.com/statements/pdf-bank-statement-to-quickbooks-csv.html)
-- [PDF bank statement to Xero CSV](https://redaktix.com/statements/pdf-bank-statement-to-xero-csv.html)
-- [PDF bank statement to Wave CSV](https://redaktix.com/statements/pdf-bank-statement-to-wave-csv.html)
-- [Garanti BBVA ekstre PDF to Excel](https://redaktix.com/statements/garanti-bbva-ekstre-pdf-excel.html)
-- [İş Bankası ekstre PDF to Excel](https://redaktix.com/statements/is-bankasi-ekstre-pdf-excel.html)
-- [Akbank ekstre PDF to Excel](https://redaktix.com/statements/akbank-ekstre-pdf-excel.html)
-
-## Legal
-
-- [Privacy Policy](https://redaktix.com/privacy.html)
-- [Terms of Service](https://redaktix.com/terms.html)
-- Contact: support@redaktix.com
+- support@redaktix.com

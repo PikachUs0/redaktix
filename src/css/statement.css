@@ -855,6 +855,134 @@ a {
   color: var(--color-warning-text);
 }
 
+/* Green trust badge shown above the results table when the ledger math is exact */
+.math-trust-badge {
+  align-self: flex-start;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+  padding: 0.5rem 0.9rem;
+  border: 1px solid rgba(16, 185, 129, 0.35);
+  border-radius: var(--radius-full);
+  background: var(--color-success-soft);
+  color: var(--color-success-strong);
+  font-family: var(--font-mono);
+  font-size: var(--font-size-sm);
+  font-weight: 500;
+  box-shadow: 0 8px 24px -14px rgba(16, 185, 129, 0.55);
+}
+
+.math-trust-badge[hidden] {
+  display: none;
+}
+
+.math-trust-badge svg {
+  flex: 0 0 auto;
+  color: var(--color-success);
+}
+
+/* Amber alert shown above the results table when rows need review */
+.mismatch-alert {
+  align-self: stretch;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2) var(--space-3);
+  padding: 0.65rem 0.9rem;
+  border: 1px solid rgba(249, 115, 22, 0.4);
+  border-radius: var(--radius-xl);
+  background: var(--color-warning-soft);
+  color: var(--color-warning-text);
+  box-shadow: 0 10px 30px -22px rgba(249, 115, 22, 0.7);
+}
+
+.mismatch-alert[hidden] {
+  display: none;
+}
+
+.mismatch-alert-icon {
+  flex: 0 0 auto;
+  font-size: var(--font-size-base);
+  line-height: 1;
+}
+
+.mismatch-alert-text {
+  flex: 1 1 auto;
+  min-width: 0;
+  font-size: var(--font-size-sm);
+  font-weight: 500;
+}
+
+.mismatch-alert-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2);
+}
+
+.mismatch-alert .btn {
+  padding: 0.375rem 0.75rem;
+  border-color: rgba(249, 115, 22, 0.4);
+  background: rgba(15, 23, 42, 0.5);
+  color: var(--color-warning-text);
+  font-size: var(--font-size-xs);
+}
+
+.mismatch-alert .btn:hover:not(:disabled) {
+  background: rgba(249, 115, 22, 0.16);
+  border-color: rgba(249, 115, 22, 0.6);
+}
+
+.mismatch-alert-filter[aria-pressed="true"] {
+  border-color: var(--color-warning);
+  background: var(--color-warning);
+  color: #1a1206;
+  font-weight: 600;
+}
+
+/* Amber flash on the row the "Jump to first issue" button scrolls to */
+.tx-row.is-pulsing {
+  animation: row-pulse 1.5s ease-out 1;
+}
+
+@keyframes row-pulse {
+  0% {
+    background: rgba(249, 115, 22, 0.35);
+    box-shadow: inset 0 0 0 2px rgba(249, 115, 22, 0.9);
+  }
+  100% {
+    background: rgba(249, 115, 22, 0.07);
+    box-shadow: inset 0 0 0 2px rgba(249, 115, 22, 0);
+  }
+}
+
+.tx-row:focus-visible {
+  outline: 2px solid var(--color-warning);
+  outline-offset: -2px;
+}
+
+/* Unverified rows get a muted edge so they read as "review", not "error" */
+.tx-row.is-review:not(.is-mismatch) td:first-child {
+  box-shadow: inset 3px 0 0 rgba(148, 163, 184, 0.35);
+}
+
+/* Secondary feedback link that wraps below the export buttons */
+.layout-report-link {
+  flex: 1 0 100%;
+  width: 100%;
+  margin-top: var(--space-1);
+  color: var(--color-text-faint);
+  font-size: var(--font-size-xs);
+  text-decoration: underline;
+  text-underline-offset: 2px;
+  transition: color var(--transition-fast);
+}
+
+.layout-report-link:hover,
+.layout-report-link:focus-visible {
+  color: var(--color-accent);
+}
+
 /* Dismissible notice shown while the in-browser sample statement is active */
 .sample-notice {
   display: flex;
@@ -1038,6 +1166,11 @@ a {
 
 .tx-row.is-mismatch:hover {
   background: rgba(249, 115, 22, 0.12);
+}
+
+/* Amber edge marker draws the eye to the exact row whose math does not add up */
+.tx-row.is-mismatch td:first-child {
+  box-shadow: inset 3px 0 0 var(--color-warning);
 }
 
 /* ------------------------------------------------------------------ */

@@ -196,6 +196,8 @@ const state = {
   activeTab: 0,
   /** True once the in-browser sample statement has been loaded. */
   sampleActive: false,
+  /** When true, the table only shows rows whose balance needs review. */
+  issuesOnly: false,
 };
 
 const els = {
@@ -547,6 +549,50 @@ function renderKpis(view, transactions) {
   }
 }
 
+/** Lazily created green badge that sits directly above the results table. */
+let mathTrustBadge = null;
+
+function ensureMathTrustBadge() {
+  if (mathTrustBadge && mathTrustBadge.isConnected) return mathTrustBadge;
+
+  const tableCard = els.tableTitle ? els.tableTitle.closest(".table-card") : null;
+  const anchor = tableCard || els.reconBanner;
+  if (!anchor || !anchor.parentNode) return null;
+
+  const badge = document.createElement("div");
+  badge.className = "math-trust-badge";
+  badge.setAttribute("role", "status");
+  badge.innerHTML =
+    '<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg>';
+  const label = document.createElement("span");
+  label.textContent = "100% Math Verified ($0.00 Difference)";
+  badge.append(label);
+  badge.hidden = true;
+  anchor.parentNode.insertBefore(badge, anchor);
+
+  mathTrustBadge = badge;
+  return badge;
+}
+
+/** Show the trust badge only when opening + credits − debits equals the closing balance. */
+function renderMathTrust(view, transactions, summary) {
+  const badge = ensureMathTrustBadge();
+  if (!badge) return;
+
+  const opening = view.parsed.metadata.openingBalance;
+  const closing = transactions.length
+    ? lastBalance(transactions)
+    : view.parsed.metadata.closingBalance;
+
+  let reconciled = false;
+  if (opening != null && closing != null && transactions.length) {
+    const diff = round2(closing - (opening + summary.totalCredit - summary.totalDebit));
+    reconciled = Math.abs(diff) < 0.005;
+  }
+
+  badge.hidden = !reconciled;
+}
+
 function renderRecon(summary) {
   if (!els.reconBanner) return;
 
@@ -564,6 +610,110 @@ function renderRecon(summary) {
     els.reconBanner.className = "recon-banner";
     els.reconBanner.textContent = "";
     els.reconBanner.hidden = true;
+  }
+}
+
+/** A row needs review when its running balance is off or could not be verified. */
+function needsReview(tx) {
+  return tx.balanceStatus === "mismatch" || tx.balanceStatus === "unverified";
+}
+
+/** Lazily created amber banner that sits directly above the results table. */
+let mismatchBanner = null;
+let mismatchBannerText = null;
+let mismatchFilterBtn = null;
+
+function ensureMismatchBanner() {
+  if (mismatchBanner && mismatchBanner.isConnected) return mismatchBanner;
+
+  const tableCard = els.tableTitle ? els.tableTitle.closest(".table-card") : null;
+  let anchor = tableCard || els.reconBanner;
+  if (mathTrustBadge && mathTrustBadge.isConnected && mathTrustBadge.parentNode === anchor?.parentNode) {
+    anchor = mathTrustBadge;
+  }
+  if (!anchor || !anchor.parentNode) return null;
+
+  const banner = document.createElement("div");
+  banner.className = "mismatch-alert";
+  banner.setAttribute("role", "status");
+  banner.setAttribute("aria-live", "polite");
+  banner.hidden = true;
+
+  const icon = document.createElement("span");
+  icon.className = "mismatch-alert-icon";
+  icon.setAttribute("aria-hidden", "true");
+  icon.textContent = "⚠️";
+
+  const text = document.createElement("span");
+  text.className = "mismatch-alert-text";
+
+  const actions = document.createElement("div");
+  actions.className = "mismatch-alert-actions";
+
+  const jumpBtn = document.createElement("button");
+  jumpBtn.type = "button";
+  jumpBtn.className = "btn btn-secondary mismatch-alert-jump";
+  jumpBtn.textContent = "Jump to first issue";
+  jumpBtn.addEventListener("click", jumpToFirstIssue);
+
+  const filterBtn = document.createElement("button");
+  filterBtn.type = "button";
+  filterBtn.className = "btn btn-secondary mismatch-alert-filter";
+  filterBtn.textContent = "Show issues only";
+  filterBtn.setAttribute("aria-pressed", "false");
+  filterBtn.addEventListener("click", () => {
+    state.issuesOnly = !state.issuesOnly;
+    renderWorkspace();
+  });
+
+  actions.append(jumpBtn, filterBtn);
+  banner.append(icon, text, actions);
+  anchor.parentNode.insertBefore(banner, anchor);
+
+  mismatchBanner = banner;
+  mismatchBannerText = text;
+  mismatchFilterBtn = filterBtn;
+  return banner;
+}
+
+/** Smooth-scroll to the first row needing review, then pulse and focus it. */
+function jumpToFirstIssue() {
+  if (!els.txBody) return;
+
+  const target =
+    els.txBody.querySelector("tr.is-mismatch") || els.txBody.querySelector("tr.is-review");
+
+  if (!target) {
+    const card = els.txBody.closest(".table-card");
+    if (card) card.scrollIntoView({ behavior: "smooth", block: "start" });
+    return;
+  }
+
+  target.scrollIntoView({ behavior: "smooth", block: "center" });
+  target.classList.remove("is-pulsing");
+  // Force a reflow so repeated clicks restart the pulse animation.
+  void target.offsetWidth;
+  target.classList.add("is-pulsing");
+  target.setAttribute("tabindex", "-1");
+  target.focus({ preventScroll: true });
+  window.setTimeout(() => target.classList.remove("is-pulsing"), 1600);
+}
+
+function renderMismatchBanner(reviewRows, canCheckBalance) {
+  const banner = ensureMismatchBanner();
+  if (!banner) return;
+
+  const count = reviewRows.length;
+  const show = count > 0 && canCheckBalance;
+  banner.hidden = !show;
+  if (!show) return;
+
+  if (mismatchBannerText) {
+    mismatchBannerText.textContent = `${count} row${count === 1 ? "" : "s"} need review (balance mismatch)`;
+  }
+  if (mismatchFilterBtn) {
+    mismatchFilterBtn.setAttribute("aria-pressed", String(state.issuesOnly));
+    mismatchFilterBtn.classList.toggle("is-active", state.issuesOnly);
   }
 }
 
@@ -611,6 +761,12 @@ function renderExports(view) {
       createExportButton("Download Batch ZIP", "zip", { pro: true })
     );
   }
+
+  const reportLink = document.createElement("a");
+  reportLink.className = "layout-report-link";
+  reportLink.href = "mailto:support@redaktix.com?subject=Bank%20Statement%20Layout%20Report";
+  reportLink.textContent = "Something look off? Report bank layout";
+  els.exportBar.append(reportLink);
 }
 
 function verificationBadge(tx) {
@@ -646,6 +802,7 @@ function renderTable(view, rows) {
   for (const { tx, entryIndex } of rows) {
     const tr = document.createElement("tr");
     tr.className = "tx-row";
+    if (needsReview(tx)) tr.classList.add("is-review");
     if (tx.balanceStatus === "mismatch") tr.classList.add("is-mismatch");
     tr.dataset.entryIndex = String(entryIndex);
     tr.dataset.txId = tx.id;
@@ -755,15 +912,23 @@ function renderWorkspace() {
   els.workspace.hidden = false;
 
   const pro = licenseManager.isPro();
-  const rows = visibleRows(view, pro);
-  const summary = computeSummary(rows.map((row) => row.tx));
+  const allRows = visibleRows(view, pro);
+  const reviewRows = allRows.filter(({ tx }) => needsReview(tx));
+  if (state.issuesOnly && reviewRows.length === 0) state.issuesOnly = false;
+  const displayRows = state.issuesOnly ? reviewRows : allRows;
+  const summary = computeSummary(allRows.map((row) => row.tx));
 
   renderTabs(parsedList);
-  renderKpis(view, rows.map((row) => row.tx));
+  renderKpis(view, allRows.map((row) => row.tx));
   renderRecon(summary);
+  renderMathTrust(view, allRows.map((row) => row.tx), summary);
+  renderMismatchBanner(
+    reviewRows,
+    Boolean(view.parsed.metadata.hasBalanceColumn) || summary.mismatchCount > 0
+  );
   renderExports(view);
-  renderTableMeta(view, rows);
-  renderTable(view, rows);
+  renderTableMeta(view, displayRows);
+  renderTable(view, displayRows);
   renderGate(view);
 }
 
